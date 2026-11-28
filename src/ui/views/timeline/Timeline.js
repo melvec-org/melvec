@@ -18,14 +18,14 @@ const Timeline = () => {
             <MainPanel>
                 {error ? (
                     <div>{error}</div>
-                ) : (
+                ) : mediaShortInfoList.length > 0 ? (
                     <VirtualList
                         items={mediaShortInfoList}
                         scrollToDate={scrollToDate}
                         onVisibleDateChange={onListVisibleDateChange}
                         onListItemClick={onMediaThumbnailClick}
                     />
-                )}
+                ) : null}
             </MainPanel>
         </DashboardLayout>
     );

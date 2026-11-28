@@ -1,7 +1,6 @@
 const contextMenuEvents = require('../events/contextMenuEvents');
 const ipcChannels = require('../constants/ipcChannels');
 const { isNonEmptyString } = require('../services/service-utils/ipcValidation');
-const mediaTypes = require('../constants/mediaTypes');
 
 /**
  * Builds and shows a context menu based on the renderer-provided source.
@@ -9,7 +8,7 @@ const mediaTypes = require('../constants/mediaTypes');
  * Supported sources currently include:
  * - librarySidebarCollectionItem
  * - librarySidebar
- * - video
+ * - mediaItem
  * - playlistVideoTile
  *
  * Responsibilities:
@@ -75,10 +74,10 @@ function showContextMenu({ event, arg, BrowserWindow, Menu, shell }) {
         return;
     }
 
-    if (arg.source === mediaTypes.VIDEO) {
-        const fullVideoPath = arg?.data?.path;
-        if (!isNonEmptyString(fullVideoPath)) {
-            console.error('Rejected invalid video path for context menu reveal action');
+    if (arg.source === 'mediaItem') {
+        const fullMediaPath = arg?.data?.path;
+        if (!isNonEmptyString(fullMediaPath)) {
+            console.error('Rejected invalid media path for context menu reveal action');
             return;
         }
 
@@ -86,7 +85,7 @@ function showContextMenu({ event, arg, BrowserWindow, Menu, shell }) {
             {
                 label: 'Reveal in finder',
                 click: () => {
-                    shell.showItemInFolder(fullVideoPath);
+                    shell.showItemInFolder(fullMediaPath);
                 },
             },
         ];

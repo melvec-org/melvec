@@ -10,9 +10,10 @@ import RepeatPlayIcon from '../icons/RepeatPlayIcon';
 import AutoPlayIcon from '../icons/AutoPlayIcon';
 import CollectionBrowwerIcon from '../icons/CollectionBrowserIcon';
 import InfoIcon from '../icons/InfoIcon';
-import AiIcon from '../icons/aiIcon';
-import TimelineIcon from '../icons/TimelineView';
+import AiIcon from '../icons/AiIcon';
+import TimelineViewIcon from '../icons/TimelineViewIcon';
 import FaceEditIcon from '../icons/FaceEditIcon';
+import RevealIcon from '../icons/RevealIcon';
 
 const icons = {
     edit: <span>✎</span>,
@@ -36,9 +37,10 @@ const icons = {
     expand: <span>⛶</span>,
     refresh: <span>↺</span>,
     eject: <span>⏏</span>,
-    timeline: <TimelineIcon />,
+    timeline: <TimelineViewIcon />,
     representativeSelected: <span>★</span>,
     representativeUnselected: <span>☆</span>,
+    reveal: <RevealIcon />,
 };
 
 const IconButton = React.forwardRef(

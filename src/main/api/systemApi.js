@@ -13,6 +13,7 @@ const systemApi = (ipcRenderer) => ({
     getApplicationSettings: (key) => ipcRenderer.invoke(serviceMethods.SYSTEM_GET_APP_SETTINGS, key),
     setApplicationSettings: (key, value) => ipcRenderer.invoke(serviceMethods.SYSTEM_SET_APP_SETTINGS, key, value),
     resetPreferencesAndSetttings: () => ipcRenderer.invoke(serviceMethods.SYSTEM_RESET_PREFERENCES_AND_SETTINGS),
+    showItemInFolder: (filePath) => ipcRenderer.invoke(serviceMethods.SYSTEM_SHOW_ITEM_IN_FOLDER, filePath),
 });
 
 module.exports = {

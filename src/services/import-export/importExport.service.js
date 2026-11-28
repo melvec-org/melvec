@@ -1,6 +1,8 @@
 const { startExportingVideos, pauseExportingVideos, resumeExportingVideos, stopExportingVideos } = require('./exportVideos');
 const { importAllMetaData, exportAllMetaData } = require('./backupMetaData');
 const { importDatabaseService, exportDatabaseService } = require('../database/backupDatabaseService');
+const { actionImportError, getImportErrors } = require('./importErrorManagement');
+const { convertAndImportMedia } = require('../media-conversion/mediaConversionService');
 const { respondError, respondSuccess, respondFailure } = require('../service-utils/sendToUI');
 const responseStatus = require('../../constants/responseStatus');
 
@@ -46,6 +48,35 @@ const exportAllMetaDataService = async (config) => {
     }
 };
 
+const getImportErrorsService = async () => {
+    try {
+        return respondSuccess('Import errors retrieved successfully', getImportErrors());
+    } catch (error) {
+        return respondError(`Failed to get import errors: ${error.message}`);
+    }
+};
+
+const actionImportErrorService = async (actionConfig) => {
+    try {
+        const importError = await actionImportError(actionConfig);
+        return respondSuccess('Import error actioned successfully', importError);
+    } catch (error) {
+        return respondError(`Failed to action import error: ${error.message}`);
+    }
+};
+
+const startConvertAndImportMediaService = async ({ importError, format = '' } = {}) => {
+    try {
+        if (!importError || !importError.id || !importError.path) {
+            return respondError('Invalid import error for convert and import.');
+        }
+
+        return convertAndImportMedia(importError, format);
+    } catch (error) {
+        return respondError(`Failed to convert and import media: ${error.message}`);
+    }
+};
+
 module.exports = {
     // video
     startExportingVideosService: startExportingVideos,
@@ -60,4 +91,9 @@ module.exports = {
     // database
     importDatabaseService: startImportDatabaseService,
     exportDatabaseService: startDatabaseBackupService,
+
+    // import errors
+    getImportErrorsService,
+    actionImportErrorService,
+    startConvertAndImportMediaService,
 };

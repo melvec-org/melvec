@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import ipcChannels from '__constants/ipcChannels';
+import React, { useRef } from 'react';
 import mediaTypes from '__constants/mediaTypes';
 import EditableTitle from '__components/editable-title/EditableTitle';
 import EditableFileName from '__components/editable-file-name/EditableFileName';
@@ -15,6 +14,7 @@ import useAudioDetailsAction from './useAudioDetailsAction';
 import EditableTagList from '__components/editable-tag-list/EditableTagList';
 import EditableDescription from '__components/editable-description/EditableDescription';
 import AudioPlayer from '__components/core-components/audio-player/AudioPlayer';
+import EditableDate from '__components/editable-date/EditableDate';
 
 const AudioDetailsPanel = ({ audioDetailsObj = null, onDetailsChange }) => {
     const [stateContext] = useApplicationContext();
@@ -92,7 +92,19 @@ const AudioDetailsPanel = ({ audioDetailsObj = null, onDetailsChange }) => {
 
             <MetaDataRow>
                 <MetaDataLabel>File created</MetaDataLabel>
-                <MetaDataValue>{new Date(updatedAudioDetails.birthtimeMs).toUTCString()}</MetaDataValue>
+                <MetaDataValue>
+                    <EditableDate
+                        mediaType={mediaTypes.AUDIO}
+                        mediaId={updatedAudioDetails.id}
+                        birthdateMs={updatedAudioDetails.birthtimeMs}
+                        onDateChange={(birthdateMs, isYearChanged) =>
+                            onDetailsChange({
+                                change: 'fileCreationDate',
+                                data: { mediaId: updatedAudioDetails.id, birthtimeMs: birthdateMs, isYearChanged },
+                            })
+                        }
+                    />
+                </MetaDataValue>
             </MetaDataRow>
 
             <MetaDataRow>

@@ -9,6 +9,7 @@ const {
     importAudioFromWatchedDirectory,
     updateAudioTitle,
     updateAudioNsfwStatus,
+    updateAudioContentCreationTime,
     renameAudioFile,
     resetAudiosMetaData,
 } = require('./audioLibrary');
@@ -55,6 +56,15 @@ const getFullAudioDetailsService = (audioId) => {
     }
 };
 
+const updateAudioContentCreationTimeService = async (audioId, updatedTimeStamp) => {
+    try {
+        const result = await updateAudioContentCreationTime(audioId, updatedTimeStamp);
+        return respondSuccess('Audio content creation time updated successfully', result);
+    } catch (error) {
+        return respondError(`system error while updating content creation time. ${error.message}`);
+    }
+};
+
 const removeAudioFromLibraryService = async (audioId, initiator) => {
     try {
         const deleteAction = await deleteAudioDetails(audioId, initiator);
@@ -81,6 +91,7 @@ module.exports = {
     updateAudioTitleService,
     updateAudioNsfwStatusService,
     updateAudioNsfwStatus,
+    updateAudioContentCreationTimeService,
     renameAudioFileService,
     resetAudiosMetaData,
 };

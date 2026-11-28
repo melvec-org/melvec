@@ -14,7 +14,7 @@ const toUnixTimestamp = (value) => {
     return Number.isNaN(timestamp) ? null : Math.floor(timestamp);
 };
 
-const getVideoCreationTime = async (filePath) => {
+const getFfmpegMediaCreationTime = async (filePath) => {
     const ffprobePath = getFfprobePath();
 
     try {
@@ -43,15 +43,13 @@ const getContentCreationTime = async (mediaPath, mediaType) => {
                 return toUnixTimestamp(exif?.DateTimeOriginal);
             } catch (err) {
                 // supress this error, we dont need it.
-            } finally {
-                return null;
             }
         }
         return null;
     }
 
-    if (mediaType === mediaTypes.VIDEO) {
-        return getVideoCreationTime(mediaPath);
+    if (mediaType === mediaTypes.VIDEO || mediaType === mediaTypes.AUDIO) {
+        return getFfmpegMediaCreationTime(mediaPath);
     }
 
     return null;

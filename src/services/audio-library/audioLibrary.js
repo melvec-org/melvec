@@ -5,6 +5,9 @@ const interServiceEvents = require('../../events/interServiceEvents');
 const { getLibDir, getTrashBinPath } = require('../servicePathConfig');
 const { removeFile } = require('../service-utils/fileUtils');
 const { getRelativeMediaPath, getAbsoluteMediaPath } = require('../service-utils/mediaPath');
+const { getYearFromTime } = require('../service-utils/timeUtils');
+const updateContentCreationTime = require('../service-utils/updateContentCreationTime');
+const { getHiddenCollectionIds, getOrCreateCollectionByYearAndLabel } = require('../collections/collections');
 const { doesCollectionExists, addCollection } = require('../collections/collectionsDbService');
 const {
     initializeDb,
@@ -19,7 +22,6 @@ const {
     deleteAudioFromDb,
     getAllAudioShortInfoFromDb,
 } = require('./audioLibraryDbService');
-const { getHiddenCollectionIds } = require('../collections/collections');
 const mediaTypes = require('../../constants/mediaTypes');
 const { getTagsByAudioId } = require('../tags/tagsDbService');
 const { MAX_SHORT_DESCRIPTION_LENGTH } = require('../../configs/appConfig');
@@ -373,6 +375,39 @@ const updateAudioMetaData = (id, description = '', embedding = '') => {
     }
 };
 
+const updateAudioContentCreationTime = async (audioId, timestamp) => {
+    const audioDetails = getAudioDetailsById(audioId);
+    if (!audioDetails) {
+        throw new Error(`Audio not found for id: ${audioId}`);
+    }
+
+    const nextBirthtimeMs = Number(timestamp);
+    if (!Number.isFinite(nextBirthtimeMs)) {
+        throw new Error(`Invalid audio content creation timestamp: ${timestamp}`);
+    }
+
+    const currentYear = getYearFromTime(audioDetails.birthtimeMs);
+    const changedYear = getYearFromTime(nextBirthtimeMs);
+
+    try {
+        const updateStatus = await updateContentCreationTime(mediaTypes.AUDIO, getAbsoluteMediaPath(audioDetails.path), nextBirthtimeMs);
+
+        if (changedYear !== currentYear) {
+            const targetCollection = getOrCreateCollectionByYearAndLabel(changedYear, audioDetails.coll);
+            await moveAudio(audioId, targetCollection);
+        }
+
+        updateAudioDetailsById(audioId, { birthtimeMs: nextBirthtimeMs });
+        return {
+            updateStatus,
+            audioDetails: getAudioDetailsById(audioId, true),
+        };
+    } catch (error) {
+        console.error(`Failed to update audio content creation time for ${audioId}: ${error.message}`);
+        throw error;
+    }
+};
+
 const initAudioLibraryService = () => {
     initializeDb();
     serviceEventBus.subscribe(interServiceEvents.IMPORT_FILE_SUCCESS, (data) => onImportFileSuccess(data));
@@ -388,6 +423,7 @@ module.exports = {
     updateAudioDetailsById,
     updateAudioTitle,
     updateAudioNsfwStatus,
+    updateAudioContentCreationTime,
     deleteAudioDetails,
     moveAudio,
     renameAudioFile,

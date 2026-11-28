@@ -147,7 +147,9 @@ const App = () => {
                             setIsImportInProgress(false);
 
                             if (message.payload.importWarning) {
-                                showGlobalError(`Some files could not be imported: ${message.payload.importWarning}`);
+                                showGlobalError(
+                                    `Some files could not be imported: ${message.payload.importWarning}. Check library settings to manage them.`,
+                                );
                             }
                         });
                     } else {

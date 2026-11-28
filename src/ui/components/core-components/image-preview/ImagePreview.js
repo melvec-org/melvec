@@ -5,7 +5,7 @@ import FullscreenImagePreview from './FullscreenImagePreview';
 import IconButton from '../icon-button/IconButton';
 
 const ImagePreview = forwardRef(
-    ({ src, alt, onLoad, onContextMenu, isNsfw = false, hideNsfwContent = false, onLoadError = undefined }, ref) => {
+    ({ src, alt, onLoad, onContextMenu, isNsfw = false, hideNsfwContent = false, onLoadError = undefined, openPreview = false }, ref) => {
         const [isRevealed, setIsRevealed] = useState(false);
         const imageRef = useRef(null);
         const [loadingError, setLoadingError] = useState(false);
@@ -25,6 +25,12 @@ const ImagePreview = forwardRef(
                 setIsFullscreenPreviewOpen(false);
             }
         }, [src]);
+
+        useEffect(() => {
+            if (openPreview && !loadingError && src && !shouldHideContent) {
+                setIsFullscreenPreviewOpen(true);
+            }
+        }, [openPreview, loadingError, shouldHideContent, src]);
 
         const handleReveal = (event) => {
             event.preventDefault();

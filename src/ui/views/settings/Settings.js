@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import styles from './Settings.css';
-import GeneralSettings from './general-preferences/GeneralSettings';
+import GeneralSettings from './library/LibrarySettings';
 import Tabs from '../../components/core-components/tabs/Tabs';
 import TagSettings from './tag-settings/TagSettings';
 import PlaylistSettings from './playlist-settings/PlaylistSettings';

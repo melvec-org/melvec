@@ -10,7 +10,7 @@ const appConfig = {
     // end of not implemented
 
     // smart playlists
-    SMART_PLAYLIST_VIDEO_COUNTS: 50,
+    SMART_PLAYLIST_VIDEO_COUNTS: 100,
     MAX_TAG_USED_HISTORY: 10,
     MAX_PLAYLIST_USED_HISTORY: 10,
     MAX_WATCH_HISTORY: 500,

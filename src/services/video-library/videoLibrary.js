@@ -7,6 +7,8 @@ const fse = require('fs-extra');
 const { generateVideoPreview } = require('../service-utils/generateVideoPreview');
 const { logLibraryError } = require('../logs/logService');
 const userPreferenceStore = require('../../main/userPreferenceStore');
+const updateContentCreationTime = require('../service-utils/updateContentCreationTime');
+const { getOrCreateCollectionByYearAndLabel } = require('../collections/collections');
 
 const {
     addVideo,
@@ -281,6 +283,39 @@ const resetVideosMetaData = (videoIds) => {
     return true;
 };
 
+const updateVideoContentCreationTime = async (mediaId, timestamp) => {
+    const videoDetails = getVideoDetailsById(mediaId);
+    if (!videoDetails) {
+        throw new Error(`Video not found for id: ${mediaId}`);
+    }
+
+    const nextBirthtimeMs = Number(timestamp);
+    if (!Number.isFinite(nextBirthtimeMs)) {
+        throw new Error(`Invalid video content creation timestamp: ${timestamp}`);
+    }
+
+    const currentYear = getYearFromTime(videoDetails.birthtimeMs);
+    const changedYear = getYearFromTime(nextBirthtimeMs);
+
+    try {
+        const updateStatus = await updateContentCreationTime(mediaTypes.VIDEO, getAbsoluteMediaPath(videoDetails.path), nextBirthtimeMs);
+
+        if (changedYear !== currentYear) {
+            const targetCollection = getOrCreateCollectionByYearAndLabel(changedYear, videoDetails.coll);
+            await moveVideo(mediaId, targetCollection);
+        }
+
+        updateVideoDetailsById(mediaId, { birthtimeMs: nextBirthtimeMs });
+        return {
+            updateStatus,
+            videoDetails: getVideoDetailsById(mediaId, true),
+        };
+    } catch (error) {
+        logLibraryError(`Failed to update video content creation time for ${mediaId}: ${error.message}`);
+        throw error;
+    }
+};
+
 const initVideoLibraryService = () => {
     initializeDb();
     serviceEventBus.subscribe(interServiceEvents.IMPORT_FILE_SUCCESS, (data) => onImportFileSuccess(data));
@@ -298,6 +333,8 @@ module.exports = {
 
     // write operations
     moveVideo,
+    updateVideoDetailsById,
+    updateVideoContentCreationTime,
     resetVideosMetaData,
     udpateVideoTitle,
     renameVideoFile,

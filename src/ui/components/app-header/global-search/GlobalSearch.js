@@ -13,7 +13,7 @@ import Thumbnail from '__components/core-components/thumbnail/Thumbnail';
 import applicationMenuEvents from '__events/applicationMenuEvents';
 import { registerAccKeyListener, unregisterAccKeyListener } from '__utils/acceleratorKeysListenerRegistry';
 import { useApplicationContext } from '__contexts/app.context';
-import AiIcon from '__components/core-components/icons/aiIcon';
+import AiIcon from '__components/core-components/icons/AiIcon';
 import mediaTypes from '__constants/mediaTypes';
 
 const TYPE_DEBOUNCE_TIME = 500;

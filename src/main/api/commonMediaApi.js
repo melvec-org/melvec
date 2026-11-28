@@ -5,6 +5,8 @@ const commonMediaApi = (ipcRenderer) => ({
     updateMediaTitle: (mediaType, mediaId, title) => ipcRenderer.invoke(serviceMethods.MEDIA_UPDATE_TITLE, mediaType, mediaId, title),
     updateMediaNsfwStatus: (mediaType, mediaId, isNsfw) =>
         ipcRenderer.invoke(serviceMethods.MEDIA_UPDATE_NSFW_STATUS, mediaType, mediaId, isNsfw),
+    updateMediaContentCreationTime: (mediaType, mediaId, updatedTimeStamp) =>
+        ipcRenderer.invoke(serviceMethods.MEDIA_UPDATE_CONTENT_CREATION_TIME, mediaType, mediaId, updatedTimeStamp),
     bulkRemoveMedia: (mediaList, collectionId, isExternal) =>
         ipcRenderer.invoke(serviceMethods.MEDIA_BULK_REMOVE, mediaList, collectionId, isExternal),
     changeBulkMediaNsfwStatus: (mediaList, isNsfw) => ipcRenderer.invoke(serviceMethods.MEDIA_BULK_UPDATE_NSFW_STATUS, mediaList, isNsfw),

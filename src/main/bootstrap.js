@@ -5,7 +5,11 @@ const servicePathConfig = require('../services/servicePathConfig');
 const mainThreadEvents = require('../events/mainThreadEvents');
 const { MAX_RECENTLY_USED_LIBRARY_PATH_COUNT } = require('../configs/systemConfig');
 const { doesFileExist } = require('../services/service-utils/fileUtils');
-const { scanMediaFilesToImport } = require('../services/bootstrap-services/scanMediaFilesToImport');
+const {
+    scanMediaFilesToImport,
+    scanUnsupportedMediaFiles,
+    moveIgnoredNonMediaFiles,
+} = require('../services/bootstrap-services/scanMediaFilesToImport');
 const { importMedia, cleanupImportSourceFolders } = require('../services/bootstrap-services/importMedia');
 const { createInitialTestBed, resetTagsData } = require('../services/createTestBed');
 const { requestForApplicationClosing } = require('./activityController');
@@ -61,11 +65,11 @@ const validateLibraryData = async (webContents) => {
     };
     const filesToImport = scanMediaFilesToImport();
 
-    if (filesToImport.length === 0) {
-        return { importStatus: libraryImportStatus.COMPLETE, errorDetails: '' };
-    }
-
     try {
+        if (filesToImport.length === 0) {
+            return { importStatus: libraryImportStatus.COMPLETE, errorDetails: '' };
+        }
+
         const importResult = await importMedia(filesToImport, servicePathConfig.getLibDir(), webContents);
 
         if (importResult.status === importStatus.FAILURE) {
@@ -78,6 +82,8 @@ const validateLibraryData = async (webContents) => {
 
         return { importStatus: libraryImportStatus.COMPLETE, errorDetails: '' };
     } finally {
+        scanUnsupportedMediaFiles();
+        await moveIgnoredNonMediaFiles();
         await cleanupImportSourceFolders();
     }
 };

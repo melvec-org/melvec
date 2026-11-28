@@ -9,7 +9,7 @@ const ROW_GAP = 24;
 const VERTICAL_PADDING = 10;
 const MONTH_HEADER_HEIGHT = 24;
 const MONTH_HEADER_GAP = 12;
-const OVERSCAN_ROWS = 3;
+const OVERSCAN_ROWS = 12;
 
 const monthFormatter = new Intl.DateTimeFormat('en', {
     month: 'long',

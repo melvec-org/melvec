@@ -8,6 +8,7 @@ const {
     importImageFromWatchedDirectory,
     updateImageTitle,
     updateImageNsfwStatus,
+    updateImageContentCreationTime,
     renameImageFile,
     resetImagesMetaData,
 } = require('./imageLibrary');
@@ -56,6 +57,15 @@ const getFullImageDetailsService = (imageId) => {
     }
 };
 
+const updateImageContentCreationTimeService = async (imageId, updatedTimeStamp) => {
+    try {
+        const result = await updateImageContentCreationTime(imageId, updatedTimeStamp);
+        return respondSuccess('Image content creation time updated successfully', result);
+    } catch (error) {
+        return respondError(`system error while updating content creation time. ${error.message}`);
+    }
+};
+
 /**
  * @param {string} imageId   - ID of the image to delete
  * @param {string} initiator - 'user' | 'ENOENT'
@@ -87,6 +97,7 @@ module.exports = {
     updateImageTitleService,
     updateImageNsfwStatusService,
     updateImageNsfwStatus,
+    updateImageContentCreationTimeService,
     renameImageFileService,
     resetImagesMetaData,
 };

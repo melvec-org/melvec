@@ -19,6 +19,7 @@ const dbFileNames = {
     PLAYLISTS: 'playlists.json',
 
     NON_IMPORTED_LIBRARY_VIDEOS: 'non-imported-library-videos.json',
+    IMPORT_ERRORS: 'import-errors.json',
     VIDEO_LIBRARY: 'video-library.db',
 
     ACTION_HISTORY: 'action-history.json',
@@ -44,9 +45,15 @@ const getLibDir = () => {
 
 const getNonImportedLibraryDb = () => getDbPath(dbFileNames.NON_IMPORTED_LIBRARY_VIDEOS, libraryRootPath);
 
+const getImportErrorsDb = () => getDbPath(dbFileNames.IMPORT_ERRORS, libraryRootPath);
+
 const getLibraryErrorLogFilePath = () => path.join(libraryRootPath, 'errors.log');
 
 const getTrashBinPath = () => path.join(getLibraryRootPath(), systemConfig.TRASHBIN_DIR);
+
+const getIgnoredFilesPath = () => path.join(getLibraryRootPath(), systemConfig.IGNORED_DIR);
+
+const getConvertedImportedFilesPath = () => path.join(getLibraryRootPath(), systemConfig.CONVERTED_IMPORTED_DIR);
 
 const getFacesPath = () => path.join(getLibraryRootPath(), systemConfig.FACES_DIR);
 
@@ -60,7 +67,10 @@ module.exports = {
     getPreviewDir,
     getLibDir,
     getNonImportedLibraryDb,
+    getImportErrorsDb,
     getLibraryErrorLogFilePath,
     getTrashBinPath,
+    getIgnoredFilesPath,
+    getConvertedImportedFilesPath,
     getFacesPath,
 };

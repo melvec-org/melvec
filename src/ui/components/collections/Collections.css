@@ -63,6 +63,12 @@
 .collectionHeader + .collectionWrapper {
     padding: 0 0 10px 10px;
 }
+
+.collectionTree:focus,
+.collectionTree:focus-visible {
+    outline: none;
+}
+
 .collectionYearLabel {
     padding: 3px 0 4px 12px;
     color: var(--secondary-copy-color);

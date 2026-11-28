@@ -1,3 +1,5 @@
+const { shell } = require('electron');
+
 const serviceMethods = require('../../../constants/serviceMethods');
 const { getLogStat } = require('../../logs/logService');
 const { clearAllLogs, getSystemReportService, resetAllMetaDataService, resetPreferencesAndSettings } = require('../../global.service');
@@ -43,6 +45,7 @@ const systemServiceHandlers = [
     [serviceMethods.SYSTEM_GET_ALL_USER_PREF, async () => userPreferenceStore.getAll()],
 
     [serviceMethods.SYSTEM_RESET_PREFERENCES_AND_SETTINGS, async () => resetPreferencesAndSettings()],
+    [serviceMethods.SYSTEM_SHOW_ITEM_IN_FOLDER, async (filePath) => shell.showItemInFolder(filePath)],
     [
         serviceMethods.SYSTEM_APPLY_THEME,
         async (theme) => {

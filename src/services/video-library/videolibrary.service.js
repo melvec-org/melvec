@@ -12,6 +12,7 @@ const {
     updateNsfwStatus,
     checkForDuplicate,
     updateVideoCategory,
+    updateVideoContentCreationTime,
 } = require('./videoLibrary');
 const { getHiddenCollectionIds } = require('../collections/collections');
 const { getThumbnailsDir, getPreviewDir } = require('../servicePathConfig');
@@ -208,6 +209,21 @@ const updateVideoCategoryService = (videoId, categoryId) => {
     }
 };
 
+const updateVideoContentCreationTimeService = async (videoId, updatedTimeStamp) => {
+    try {
+        const result = await updateVideoContentCreationTime(videoId, updatedTimeStamp);
+
+        serviceEventBus.publish(interServiceEvents.INDEX_DATA_CHANGED, {
+            change: indexingEvents.VIDEO_COLLECTION_CHANGE,
+            videoId,
+        });
+
+        return respondSuccess('Video content creation time updated successfully', result);
+    } catch (error) {
+        return respondError(`system error while updating content creation time. ${error.message}`);
+    }
+};
+
 module.exports = {
     initVideoLibraryService,
     getFullVideoDetailsById: _getFullVideoDetailsById,
@@ -223,4 +239,5 @@ module.exports = {
     checkForDuplicate,
     updateVideoSourceService,
     updateVideoCategoryService,
+    updateVideoContentCreationTimeService,
 };

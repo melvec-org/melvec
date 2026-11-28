@@ -19,6 +19,7 @@ input[type='range'] {
         cursor: pointer;
     }
 }
+
 .rangeValue {
     margin-left: 10px;
 }
@@ -31,6 +32,10 @@ input[type='range'] {
 .formSelectBox {
     padding: 2px;
     margin-right: 10px;
+}
+.formSelectBoxChanged {
+    border-color: var(--accent-bg-color);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-bg-color) 30%, transparent);
 }
 .formInfo {
     font-weight: 300;
@@ -46,6 +51,9 @@ input[type='range'] {
     &:first-child {
         border-top: 0 none;
     }
+}
+.dateSelectiors {
+    display: flex;
 }
 
 .formInputWrapper {

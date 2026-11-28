@@ -6,13 +6,9 @@ const {
     removeVideoFromLibraryService,
     getAllVideoShortInfo,
     getBasicVideoDetailsById,
+    updateVideoContentCreationTimeService,
 } = require('./video-library/videoLibrary.service');
-const {
-    updateNsfwStatus: updateVideoNsfwStatus,
-    updateVideoCategory,
-    resetVideosMetaData,
-    getAllVideoIds,
-} = require('./video-library/videoLibrary');
+const { updateNsfwStatus: updateVideoNsfwStatus, updateVideoCategory, resetVideosMetaData } = require('./video-library/videoLibrary');
 const {
     updateImageTitleService,
     updateImageNsfwStatusService,
@@ -20,6 +16,7 @@ const {
     removeImageFromLibraryService,
     updateImageNsfwStatus,
     resetImagesMetaData,
+    updateImageContentCreationTimeService,
 } = require('./image-library/imageLibrary.service');
 const { getAllImageShortInfo, getBasicImageDetailsById } = require('./image-library/imageLibrary');
 const {
@@ -52,6 +49,7 @@ const {
     updateAudioNsfwStatus,
     resetAudiosMetaData,
     removeAudioFromLibraryService,
+    updateAudioContentCreationTimeService,
 } = require('./audio-library/audioLibrary.service');
 const { getAllAudioIds, getAllAudioShortInfo, getBasicAudioDetailsById } = require('./audio-library/audioLibrary');
 const responseStatus = require('../constants/responseStatus');
@@ -698,6 +696,24 @@ const getAllMediaShortInfoService = () => {
     }
 };
 
+const updateMediaContentCreationTime = (mediaType, mediaId, updatedTimeStamp) => {
+    const validationError = validateMediaServiceArgs(mediaType, mediaId);
+    if (validationError) {
+        return validationError;
+    }
+
+    switch (mediaType) {
+        case mediaTypes.VIDEO:
+            return updateVideoContentCreationTimeService(mediaId, updatedTimeStamp);
+        case mediaTypes.IMAGE:
+            return updateImageContentCreationTimeService(mediaId, updatedTimeStamp);
+        case mediaTypes.AUDIO:
+            return updateAudioContentCreationTimeService(mediaId, updatedTimeStamp);
+        default:
+            return respondError(`Unsupported media type: ${mediaType}`);
+    }
+};
+
 module.exports = {
     updateMediaTitleService,
     updateMediaNsfwStatusService,
@@ -714,4 +730,5 @@ module.exports = {
     bulkMediaMetaDataResetService,
     getMediaBasicDetailsService,
     getAllMediaShortInfoService,
+    updateMediaContentCreationTime,
 };

@@ -64,6 +64,7 @@ const serviceMethods = {
     // ========== COMMON ( VIDEOS AND IMAGES) =========
     MEDIA_UPDATE_TITLE: 'updateMediaTitle',
     MEDIA_UPDATE_NSFW_STATUS: 'updateMediaNsfwStatus',
+    MEDIA_UPDATE_CONTENT_CREATION_TIME: 'updateMediaContentCreationTime',
     MEDIA_RENAME_FILE: 'renameMediaFile',
     MEDIA_BULK_REMOVE: 'bulkRemoveMedia',
     MEDIA_BULK_UPDATE_NSFW_STATUS: 'bulkMediaNsfwStatus',
@@ -159,6 +160,9 @@ const serviceMethods = {
     EXPORT_META_DATA: 'exportAllMetaData',
     EXPORT_DATABASE: 'startDatabaseBackup',
     IMPORT_DATABASE: 'importDatabase',
+    IMPORT_ERRORS_GET: 'getImportErrors',
+    IMPORT_ERROR_ACTION: 'actionImportError',
+    IMPORT_ERROR_CONVERT_AND_IMPORT: 'startConvertAndImportMedia',
 
     // ========== GENERAL SYSTEMS
     SYSTEM_GET_LOGS: 'getLogs',
@@ -175,6 +179,7 @@ const serviceMethods = {
     SYSTEM_SET_APP_SETTINGS: 'setApplicationSettings',
     SYSTEM_RESET_PREFERENCES_AND_SETTINGS: 'resetPreferencesAndSettings',
     SYSTEM_APPLY_THEME: 'applyTheme',
+    SYSTEM_SHOW_ITEM_IN_FOLDER: 'showItemInFolder',
 
     //============ EXTRAS: TRANSCODING ===========
     TRANSCODING_START_OPTIMIZING_VIDEO: 'startOptimizingVideo',

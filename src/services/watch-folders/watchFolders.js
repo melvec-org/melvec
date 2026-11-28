@@ -116,8 +116,9 @@ const addWatchFolder = async (watchfolder) => {
 
     if (id && path && label) {
         const existingFolder = getWatchFolderById(id);
+        const existingFolderWithPath = getAllWatchFolders().find((folder) => folder.path === path);
 
-        if (!existingFolder) {
+        if (!existingFolder && !existingFolderWithPath) {
             const newWatchFolder = addWatchFolderToDb(id, path, label);
 
             await scanAndSyncWatchFolderMedia(newWatchFolder);

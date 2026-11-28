@@ -1,11 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
-import Thumbnail from '../core-components/thumbnail/Thumbnail';
-import style from './VideoFilesList.css';
+import { useEffect, useRef, useState } from 'react';
 import { useApplicationContext } from '../../contexts/app.context';
 import onMissingThumbnailFound from '../../utils/thumbnailCreationService';
-import { formatTime } from '__utils/timeUtils';
 import keyCodes from '__constants/keyCodes';
-import mediaTypes from '__constants/mediaTypes';
+import ipcChannels from '__constants/ipcChannels';
 
 const lastBrowsedIndexCache = new Map();
 
@@ -108,34 +105,7 @@ const getPreviousGridSelectionId = (list, selectedItemId, itemsPerRow) => {
     return list[prevIndex];
 };
 
-/**
- * Renders a selectable list/grid of video items with keyboard navigation and bulk selection.
- *
- * Features:
- * - list and grid rendering modes
- * - arrow-key navigation
- * - enter-to-open behavior
- * - delete/backspace callback support
- * - remembers last selected item per list name
- * - triggers thumbnail regeneration when an image is missing
- * - bulk selection via Shift+Click or Shift+Arrow keys
- * - plain click or plain arrow key exits bulk mode
- * - Escape clears bulk selection
- *
- * @param {Object} props - Component props.
- * @param {Array<Object>} [props.list=[]] - Video items to render.
- * @param {'list'|'grid'} [props.view='list'] - Display mode.
- * @param {Function} props.onListItemClick - Called when an item is selected.
- * @param {Function} props.onListItemEnterPress - Called when Enter is pressed on an item.
- * @param {string} [props.listName=''] - Cache key used to remember last selected item for the list.
- * @param {boolean} [props.isExternal=false] - Whether items come from an external source path.
- * @param {Object} [props.selectedItem] - Optional currently selected item.
- * @param {Object} [props.searchSelectedItem] - Optional item selected from search/navigation and should be scrolled into view.
- * @param {Function} props.onMediaDelete - Called when Delete/Backspace is pressed. Receives a single id or array of ids in bulk mode.
- * @param {Function} [props.onBulkSelectionChange] - Called with an array of selected ids whenever bulk selection changes. Called with [] when bulk mode exits.
- * @returns {JSX.Element} Video files list UI.
- */
-const VideoFilesList = ({
+const useMediaFilesList = ({
     list = [],
     view = 'list',
     onListItemClick,
@@ -240,11 +210,6 @@ const VideoFilesList = ({
         }
     }, [selectedIds, isBulkMode]);
 
-    const getClassName = (item) => {
-        const isSelected = isBulkMode ? selectedIds.has(item.id) : item.id === selectedItemId;
-        return `${style.fileListItem}${isSelected ? ` ${style.selectedFileListItem}` : ''}`;
-    };
-
     useEffect(() => {
         if (lastBrowsedIndexCache.get(listName)) {
             setSelectedItemId(lastBrowsedIndexCache.get(listName));
@@ -253,6 +218,7 @@ const VideoFilesList = ({
             setSelectedItemId(list[0]?.id);
         }
     }, [listName]);
+
     /**
      * Scrolls a rendered media list item into view.
      *
@@ -291,6 +257,31 @@ const VideoFilesList = ({
 
         return () => clearTimeout(scrollTimeoutId);
     }, [searchSelectedItem]);
+
+    const getMediaFilePath = (item) => {
+        if (!item?.path) {
+            return null;
+        }
+
+        return isExternal ? item.path : `${stateContext.userPreferences.libraryPath}/${item.path}`;
+    };
+
+    const onMediaItemContextMenu = (event, item) => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const mediaFilePath = getMediaFilePath(item);
+        if (!mediaFilePath) {
+            return;
+        }
+
+        window.api.send(ipcChannels.CONTEXT_MENU_REQUEST, {
+            source: 'mediaItem',
+            data: {
+                path: mediaFilePath,
+            },
+        });
+    };
 
     const onImageLoadError = (item) => {
         if (!isExternal) {
@@ -351,6 +342,12 @@ const VideoFilesList = ({
         }
     };
 
+    const onListClick = (event) => {
+        if (isBulkMode && !event.target.closest('li')) {
+            exitBulkMode();
+        }
+    };
+
     useEffect(() => {
         if (!listRef.current) return;
 
@@ -377,56 +374,23 @@ const VideoFilesList = ({
         return () => ro.disconnect();
     }, [view, list.length]);
 
-    return (
-        <ul
-            ref={listRef}
-            className={`${style.videoFilesList} ${style[view]}`}
-            onKeyUp={handleKeyUp}
-            onClick={(e) => {
-                if (isBulkMode && !e.target.closest('li')) {
-                    exitBulkMode();
-                }
-            }}
-        >
-            {list.map((item, i) => {
-                if (item) {
-                    return (
-                        <li
-                            key={`${item.id}_${i}`}
-                            data-id={item.id}
-                            className={getClassName(item)}
-                            onClick={(e) => {
-                                if (e.shiftKey) {
-                                    extendBulkSelection(item);
-                                } else {
-                                    listItemClickHandler(item);
-                                }
-                            }}
-                            onKeyDown={(e) => onListItemKeyDown(e, item.id)}
-                            tabIndex={isBulkMode ? (selectedIds.has(item.id) ? 0 : -1) : item.id === selectedItemId ? 0 : -1}
-                            inactive={item.disabled ? '1' : '0'}
-                        >
-                            {view === 'grid' && (
-                                <Thumbnail
-                                    isNsfw={item.isNsfw}
-                                    hideNsfwContent={Boolean(stateContext?.userPreferences?.hideNsfwContent)}
-                                    url={item.thumbnailURL}
-                                    onError={() => onImageLoadError(item)}
-                                    previewPath={item?.previewPath}
-                                    mediaType={item.mediaType}
-                                    showVideoPreviewOnHover={Boolean(stateContext?.userPreferences?.showVideoPreviewOnHover)}
-                                />
-                            )}
-                            <div className={style.fileName}>{item.name}</div>
-                            {(item.mediaType === mediaTypes.VIDEO || item.mediaType === mediaTypes.AUDIO) && (
-                                <div className={style.metaData}>{formatTime(item.duration)}</div>
-                            )}
-                        </li>
-                    );
-                }
-            })}
-        </ul>
-    );
+    const isItemSelected = (item) => (isBulkMode ? selectedIds.has(item.id) : item.id === selectedItemId);
+
+    return {
+        stateContext,
+        listRef,
+        selectedItemId,
+        isBulkMode,
+        selectedIds,
+        isItemSelected,
+        extendBulkSelection,
+        listItemClickHandler,
+        onListItemKeyDown,
+        onMediaItemContextMenu,
+        onImageLoadError,
+        handleKeyUp,
+        onListClick,
+    };
 };
 
-export default VideoFilesList;
+export default useMediaFilesList;

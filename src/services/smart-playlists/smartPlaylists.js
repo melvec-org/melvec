@@ -258,9 +258,11 @@ const initSmartPlaylistsService = () => {
     smartPlaylistData = { ...defaultSmartPlaylistData, ...persisted };
 
     serviceEventBus.subscribe(interServiceEvents.IMPORT_FILE_SUCCESS, (data) => {
-        if (data.completedMediaStats) {
-            updateNewlyAddedVideos([data.completedMediaStats]);
+        if (!data.completedMediaStats || data.completedMediaStats.watchFolderId) {
+            return;
         }
+
+        updateNewlyAddedVideos([data.completedMediaStats]);
     });
     serviceEventBus.subscribe(interServiceEvents.REFRESH_VIDEO_LIBRARY, (videosArr) => {
         // updateRecentlyAddedVideos(videosArr);

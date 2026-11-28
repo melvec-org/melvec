@@ -8,6 +8,9 @@ const {
     importAllMetaDataService,
     exportDatabaseService,
     importDatabaseService,
+    getImportErrorsService,
+    actionImportErrorService,
+    startConvertAndImportMediaService,
 } = require('../../import-export/importExport.service');
 
 const importExportServiceHandlers = [
@@ -21,6 +24,9 @@ const importExportServiceHandlers = [
 
     [serviceMethods.EXPORT_DATABASE, async (targetPath) => exportDatabaseService(targetPath)],
     [serviceMethods.IMPORT_DATABASE, async (filePath) => importDatabaseService(filePath)],
+    [serviceMethods.IMPORT_ERRORS_GET, async () => getImportErrorsService()],
+    [serviceMethods.IMPORT_ERROR_ACTION, async (actionConfig) => actionImportErrorService(actionConfig)],
+    [serviceMethods.IMPORT_ERROR_CONVERT_AND_IMPORT, async (actionConfig) => startConvertAndImportMediaService(actionConfig)],
 ];
 
 module.exports = {

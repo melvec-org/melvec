@@ -99,23 +99,37 @@ const checkAndCreateJsonFileSync = (fileName, fallbackContent, callBack) => {
  * @param {string} directory Path to the directory to clean up
  */
 const removeEmptyDirectories = async (directory) => {
-    // lstat does not follow symlinks (in contrast to stat)
-    const fileStats = await fsPromises.lstat(directory);
-    if (!fileStats.isDirectory()) {
-        return;
-    }
-    let fileNames = await fsPromises.readdir(directory);
+    try {
+        // lstat does not follow symlinks (in contrast to stat)
+        const fileStats = await fsPromises.lstat(directory);
+        if (!fileStats.isDirectory()) {
+            return;
+        }
 
-    if (fileNames.length > 0) {
-        const recursiveRemovalPromises = fileNames.map((fileName) => removeEmptyDirectories(path.join(directory, fileName)));
-        await Promise.all(recursiveRemovalPromises);
+        let fileNames = await fsPromises.readdir(directory);
 
-        // re-evaluate fileNames; after deleting subdirectory
-        // we may have parent directory empty now
-        fileNames = await fsPromises.readdir(directory);
-    }
-    if (fileNames.length === 0) {
-        await fsPromises.rmdir(directory);
+        if (fileNames.length > 0) {
+            const recursiveRemovalPromises = fileNames.map((fileName) => removeEmptyDirectories(path.join(directory, fileName)));
+            await Promise.all(recursiveRemovalPromises);
+
+            // re-evaluate fileNames; after deleting subdirectory
+            // we may have parent directory empty now
+            fileNames = await fsPromises.readdir(directory);
+        }
+
+        const removableSystemFiles = new Set(['.DS_Store']);
+        const nonSystemFileNames = fileNames.filter((fileName) => !removableSystemFiles.has(fileName));
+
+        if (nonSystemFileNames.length === 0) {
+            await Promise.all(fileNames.map((fileName) => fsPromises.rm(path.join(directory, fileName), { force: true })));
+            await fsPromises.rmdir(directory);
+        }
+    } catch (error) {
+        if (error.code === 'ENOENT') {
+            return;
+        }
+
+        throw error;
     }
 };
 /**
@@ -128,6 +142,14 @@ const getDirectories = async (source) =>
 const isPathInsideDirectory = (candidatePath, directoryPath) => {
     const relativePath = path.relative(directoryPath, candidatePath);
     return relativePath === '' || (!!relativePath && !relativePath.startsWith('..') && !path.isAbsolute(relativePath));
+};
+
+const assertValidFilePath = (filePath, label = 'File path') => {
+    if (typeof filePath !== 'string' || filePath.trim() === '') {
+        throw new Error(`${label} must be a valid file path.`);
+    }
+
+    return path.resolve(filePath);
 };
 
 const assertRegularFilePath = async (filePath, extension) => {
@@ -318,6 +340,7 @@ module.exports = {
     removeEmptyDirectories,
     getDirectories,
     writeFile,
+    assertValidFilePath,
     assertFilePath,
     removeFile,
     doesDirectoryExist,

@@ -1,6 +1,5 @@
 import { useApplicationContext } from '__contexts/app.context';
 import mainThreadEvents from '__events/mainThreadEvents';
-import rendererEvents from '__events/rendererEvents';
 import applicationEvents from '__events/applicationEvents';
 import { showGlobalError, showGlobalNotification } from '__contexts/AppNotificationContext';
 import sortVideoList from '__utils/sortVideoList';
@@ -290,13 +289,50 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
         });
     };
 
+    const onFileCreationDateChange = (mediaId, birthtimeMs, isYearChanged) => {
+        console.log(isYearChanged);
+        if (isYearChanged) {
+            const currentMediaIndex = mediaList.list.findIndex((item) => item.id === mediaId);
+            const updatedMediaArr = mediaList.list.filter((item) => item.id !== mediaId);
+            console.log(updatedMediaArr);
+            const nextMedia = updatedMediaArr[currentMediaIndex >= updatedMediaArr.length ? updatedMediaArr.length - 1 : currentMediaIndex];
+
+            if (nextMedia) {
+                onMediaFileSelection(nextMedia);
+            } else {
+                setCurrentMediaDetails(null);
+            }
+
+            setMediaList({ listName: currentCollection.label, list: updatedMediaArr });
+            return;
+        }
+
+        setCurrentMediaDetails((prevState) => {
+            if (!prevState || prevState.id !== mediaId) return prevState;
+            return { ...prevState, birthtimeMs };
+        });
+
+        setMediaList((prevState) => ({
+            listName: prevState.listName,
+            list: prevState.list.map((item) => {
+                if (item.id === mediaId) {
+                    return { ...item, birthtimeMs };
+                }
+                return item;
+            }),
+        }));
+    };
+
     const onAnyVideoDetailsChange = ({ change, data }) => {
         switch (change) {
             case 'isNsfw':
                 onNsfwStatusChange(data.mediaId, data.isNsfw);
                 break;
             case 'fileName':
-                onFileNameChange(data.videoId, data.fileName);
+                onFileNameChange(data.mediaId, data.fileName);
+                break;
+            case 'fileCreationDate':
+                onFileCreationDateChange(data.mediaId, data.birthtimeMs, data.isYearChanged);
                 break;
             case 'importToCollectionStart':
                 onImportFileStart(data.mediaId);
@@ -316,6 +352,9 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
             case 'fileName':
                 onFileNameChange(data.mediaId, data.fileName);
                 break;
+            case 'fileCreationDate':
+                onFileCreationDateChange(data.mediaId, data.birthtimeMs, data.isYearChanged);
+                break;
             case 'deleteImageFromLibrary':
                 onMediaDelete(mediaTypes.IMAGE, data.mediaId, data.initiator);
                 break;
@@ -333,6 +372,9 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
                 break;
             case 'fileName':
                 onFileNameChange(data.mediaId, data.fileName);
+                break;
+            case 'fileCreationDate':
+                onFileCreationDateChange(data.mediaId, data.birthtimeMs, data.isYearChanged);
                 break;
             case 'deleteAudioFromLibrary':
                 onMediaDelete(mediaTypes.AUDIO, data.mediaId, data.initiator);

@@ -6,6 +6,7 @@ const {
     initializeDb,
     getAllCollectionNames,
     getCollectionDetailsById,
+    getCollectionByYearAndLabel,
     addCollection,
     renameCollectionLabel,
     deleteCollection,
@@ -13,7 +14,7 @@ const {
     hideCollection,
     unhideCollection,
 } = require('./collectionsDbService');
-const { getVideoDetailsById } = require('../video-library/videoLibrary');
+const { getVideoDetailsById } = require('../video-library/videoLibraryDbService');
 const { getLibDir } = require('../servicePathConfig');
 const { renameDirectory, removeEmptyDirectories } = require('../service-utils/fileUtils');
 const indexingEvents = require('../../events/indexingEvents');
@@ -48,9 +49,19 @@ const addNewCollection = (year, label, isHidden) => {
     if (year !== '' && label !== '' && typeof isHidden === 'boolean') {
         const collectionId = getUniqueID();
         addCollection(collectionId, label, year, isHidden);
+        return getCollectionDetailsById(collectionId);
     } else {
         return null;
     }
+};
+
+const getOrCreateCollectionByYearAndLabel = (year, label, isHidden = false) => {
+    const existingCollection = getCollectionByYearAndLabel(year, label);
+    if (existingCollection) {
+        return existingCollection;
+    }
+
+    return addNewCollection(year, label, isHidden);
 };
 
 /**
@@ -165,6 +176,7 @@ module.exports = {
     getVideosByCollections,
 
     addNewCollection,
+    getOrCreateCollectionByYearAndLabel,
     renameCollectionLabel,
     renameCollection,
     removeCollection,
