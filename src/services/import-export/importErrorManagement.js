@@ -188,6 +188,77 @@ const actionImportError = async ({ errorId, action } = {}) => {
     };
 };
 
+const deleteAllDuplicateImportErrorFiles = async () => {
+    const importErrors = getImportErrors();
+    const remainingImportErrors = [];
+    const deletedImportErrors = [];
+    const failedImportErrors = [];
+
+    for (const importError of importErrors) {
+        if (importError.errorType !== importErrorTypes.DUPLICATE) {
+            remainingImportErrors.push(importError);
+            continue;
+        }
+
+        const deleteResult = await removeFile(importError.path, getTrashBinPath());
+        if (deleteResult.status === 'success') {
+            deletedImportErrors.push({
+                ...importError,
+                actioned: true,
+            });
+        } else {
+            failedImportErrors.push({
+                ...importError,
+                error: deleteResult.message || 'Failed to delete duplicate import-error file.',
+            });
+            remainingImportErrors.push(importError);
+        }
+    }
+
+    persistImportErrors(remainingImportErrors);
+
+    return {
+        deletedImportErrors,
+        failedImportErrors,
+        deletedCount: deletedImportErrors.length,
+        failedCount: failedImportErrors.length,
+    };
+};
+
+const ignoreAllImportErrors = async () => {
+    const importErrors = getImportErrors();
+    const remainingImportErrors = [];
+    const ignoredImportErrors = [];
+    const failedImportErrors = [];
+
+    for (const importError of importErrors) {
+        try {
+            const ignoredPath = await moveImportErrorFileToIgnoredFolder(importError);
+            ignoredImportErrors.push({
+                ...importError,
+                path: ignoredPath,
+                filename: path.basename(ignoredPath),
+                actioned: true,
+            });
+        } catch (error) {
+            failedImportErrors.push({
+                ...importError,
+                error: error.message || 'Failed to move import-error file to ignored folder.',
+            });
+            remainingImportErrors.push(importError);
+        }
+    }
+
+    persistImportErrors(remainingImportErrors);
+
+    return {
+        ignoredImportErrors,
+        failedImportErrors,
+        ignoredCount: ignoredImportErrors.length,
+        failedCount: failedImportErrors.length,
+    };
+};
+
 module.exports = {
     importErrorTypes,
     importErrorActions,
@@ -199,4 +270,6 @@ module.exports = {
     saveImportErrors,
     markImportErrorConvertedAndImported,
     actionImportError,
+    deleteAllDuplicateImportErrorFiles,
+    ignoreAllImportErrors,
 };

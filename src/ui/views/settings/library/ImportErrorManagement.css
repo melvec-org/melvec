@@ -2,7 +2,7 @@
     padding: 0;
     max-height: 100vh;
     overflow-y: scroll;
-    background-color: var(--app-bar-bg-color);
+    background-color: var(--editable-list-bg-color);
     border: 1px solid var(--app-bar-border-color);
     margin-top: 10px;
 }
@@ -13,11 +13,17 @@
     align-items: center;
     border-bottom: '1px solid var(--app-bar-border-color)';
     &:nth-child(2n + 1) {
-        background-color: rgba(0, 0, 0, 0.07);
+        background-color: var(--editable-list-item-alt-bg-color);
     }
     &:hover {
-        background-color: var(--app-bar-border-color);
+        background-color: var(--editable-list-item-hover-bg-color);
     }
+}
+
+.errorFileName {
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
 }
 
 .revealIcon {
@@ -31,15 +37,17 @@
     }
 }
 .errorDetails {
-    width: 55%;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 .actionControl {
-    flex: 240px 1 1;
+    flex: 0 0 auto;
 }
 .actionButtons {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
+    justify-content: flex-end;
 }
 .mediaType {
     text-transform: capitalize;

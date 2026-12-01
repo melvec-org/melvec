@@ -115,7 +115,7 @@ const VideoDetailsPanel = ({ videoDetailsObj = null, onDetailsChange, playPrevie
                 </MetaDataRow>
             )}
             <MetaDataRow>
-                <MetaDataLabel>File created</MetaDataLabel>
+                <MetaDataLabel>Content created</MetaDataLabel>
                 <MetaDataValue>
                     <EditableDate
                         mediaType={mediaTypes.VIDEO}

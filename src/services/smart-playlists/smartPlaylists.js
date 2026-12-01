@@ -165,7 +165,6 @@ const getTopNMostViewedVideos = (videos, n = 20) => {
                 views: getVideoMetricsByVideoId(item)?.views || 0,
             };
         })
-        .filter((item) => item.views > 0)
         .sort((a, b) => b.views - a.views)
         .map((item) => item.id);
 

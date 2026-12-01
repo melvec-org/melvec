@@ -31,6 +31,24 @@ export const getDateParts = (dateMs) => {
     };
 };
 
+export const formatDateTime = (dateMs) => {
+    const dateParts = getDateParts(dateMs);
+    const date = new Date(
+        Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day, dateParts.hour, dateParts.minute, dateParts.second),
+    );
+
+    return new Intl.DateTimeFormat(undefined, {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'UTC',
+    }).format(date);
+};
+
 export const getRange = (start, end) => {
     const values = [];
 

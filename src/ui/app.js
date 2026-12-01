@@ -106,6 +106,7 @@ const unInitializedApplicationState = {
 const Freezer = ({ children }) => {
     return (
         <div className="freezer">
+            <div className="freezerWindowDragArea" />
             <div className="center">
                 <div className="freezerMessage">{children}</div>
             </div>
@@ -204,9 +205,13 @@ const App = () => {
         };
     }, []);
 
+    const shouldRenderApplication = !isApplicationLoading && !isImportInProgress;
+    const shouldShowLoading = isApplicationLoading && !isImportInProgress;
+    const shouldShowImportProgress = isImportInProgress;
+
     return (
         <>
-            {!isApplicationLoading && (
+            {shouldRenderApplication && (
                 <>
                     {/* Main application context and view rendering */}
                     <ApplicationContext initialState={applicationState}>
@@ -220,8 +225,8 @@ const App = () => {
 
             {/* Spalash screens, application freezers */}
             {showWelcomeMessage && <WelcomeMessage />}
-            {isApplicationLoading && <Freezer>Loading Melvec...</Freezer>}
-            {isImportInProgress && (
+            {shouldShowLoading && <Freezer>Loading Melvec...</Freezer>}
+            {shouldShowImportProgress && (
                 <Freezer>
                     <>
                         <div>

@@ -11,6 +11,16 @@ import {
 } from '__constants/libraryManagement';
 import useImportErrorManagement from './useImportErrorManagement';
 import style from './ImportErrorManagement.css';
+import formStyles from '__styles/forms.css';
+import {
+    HeaderControlBar,
+    HeaderControlBarLeft,
+    HeaderControlBarRight,
+} from '__components/core-components/header-control-bar/HeaderControlBar';
+import {
+    ContextualActionButton,
+    ContextualActionControl,
+} from '__components/core-components/contextual-action-control/ContextualActionControl';
 
 const ImportErrorManagement = () => {
     const {
@@ -18,10 +28,13 @@ const ImportErrorManagement = () => {
         pendingImportErrors,
         isLoading,
         actionInProgressId,
+        isBatchActionInProgress,
         convertAndImportInProgressId,
         convertAndImportStatusById,
         errorMessage,
         actionImportError,
+        deleteAllDuplicateToImport,
+        ignoreAllImportErrorFiles,
     } = useImportErrorManagement();
 
     const getFileNameFromPath = (filePath = '') => filePath.split('/').pop();
@@ -56,7 +69,7 @@ const ImportErrorManagement = () => {
         if (importError.errorType === importErrorTypes.DUPLICATE && importError.existingLibraryPath) {
             return (
                 <div className="secondaryInfo">
-                    Duplicate of: <strong>{getFileNameFromPath(importError.existingLibraryPath)}</strong>{' '}
+                    Duplicate of: {getFileNameFromPath(importError.existingLibraryPath)}{' '}
                     <IconButton
                         icon="reveal"
                         title="View orginal library media file path"
@@ -106,10 +119,29 @@ const ImportErrorManagement = () => {
         window.api.showItemInFolder(path);
     };
 
+    const hasDuplicateImportErrors = pendingImportErrors.some((importError) => importError.errorType === importErrorTypes.DUPLICATE);
+
     return (
-        <div>
-            <h3>Import Errors</h3>
-            <p>{pendingImportErrors.length} files could not be imported.</p>
+        <div className={formStyles.formSection}>
+            <HeaderControlBar>
+                <HeaderControlBarLeft>
+                    <h3>Import Errors</h3>
+                    <p>{pendingImportErrors.length} files could not be imported.</p>
+                </HeaderControlBarLeft>
+                <HeaderControlBarRight>
+                    <ContextualActionControl>
+                        {hasDuplicateImportErrors && (
+                            <ContextualActionButton onClick={() => !isBatchActionInProgress && deleteAllDuplicateToImport()}>
+                                {isBatchActionInProgress ? 'Processing...' : 'Delete all duplicates'}
+                            </ContextualActionButton>
+                        )}
+                        <ContextualActionButton onClick={() => !isBatchActionInProgress && ignoreAllImportErrorFiles()}>
+                            {isBatchActionInProgress ? 'Processing...' : 'Ignore all'}
+                        </ContextualActionButton>
+                    </ContextualActionControl>
+                </HeaderControlBarRight>
+            </HeaderControlBar>
+
             {errorMessage && <p style={{ color: 'var(--error-color)' }}>{errorMessage}</p>}
             {importErrors.length === 0 ? (
                 <p>No import errors found.</p>
@@ -122,7 +154,7 @@ const ImportErrorManagement = () => {
                                     <div className={style.errorDetails}>
                                         <span className={style.mediaType}>{importError.mediaType}</span> :{' '}
                                         <strong>{importErrorLabels[importError.errorType] || importError.errorType}</strong>
-                                        <div title={importError.path}>
+                                        <div title={importError.path} className={style.errorFileName}>
                                             {importError.filename}
                                             <IconButton
                                                 icon="reveal"

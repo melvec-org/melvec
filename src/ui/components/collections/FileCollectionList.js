@@ -5,7 +5,7 @@ import systemConfig from '__configs/systemConfig';
 import useFileCollectionList from './useFileCollectionList';
 import useTreeControl from '../../utils/useTreeControl';
 
-const DEFAULT_YEAR_COLLAPSE_THRESHOLD = 100;
+const DEFAULT_YEAR_COLLAPSE_THRESHOLD = 40;
 
 const getYearLabel = (year) => (year === systemConfig.DEFAULT_COLLECTION_YEAR ? '🦕 Ice Age' : year);
 const getYearAriaLabel = (year) => (year === systemConfig.DEFAULT_COLLECTION_YEAR ? 'Ice Age' : year);
@@ -44,6 +44,7 @@ const FileCollectionList = ({
     });
 
     const collectionsWrapperRef = useRef(null);
+    const collectionTreeRef = useRef(null);
     const treeId = useId().replace(/:/g, '');
 
     const treeItems = useMemo(() => {
@@ -121,6 +122,19 @@ const FileCollectionList = ({
         return () => clearTimeout(scrollTimeoutId);
     }, [collectionToReveal?.id, collectionWithYear, isCollapsed]);
 
+    useEffect(() => {
+        if (!activeTreeItemId || isCollapsed) return;
+
+        const activeTreeItemElement = document.getElementById(activeTreeItemId);
+        if (!activeTreeItemElement || !collectionTreeRef.current?.contains(activeTreeItemElement)) return;
+
+        activeTreeItemElement.scrollIntoView({
+            behavior: 'auto',
+            block: 'nearest',
+            inline: 'nearest',
+        });
+    }, [activeTreeItemId, isCollapsed]);
+
     return (
         <>
             <div className={style.collections} ref={collectionsWrapperRef}>
@@ -142,6 +156,7 @@ const FileCollectionList = ({
 
                 {!isCollapsed && (
                     <div
+                        ref={collectionTreeRef}
                         className={style.collectionTree}
                         role="tree"
                         tabIndex={0}
@@ -192,7 +207,11 @@ const FileCollectionList = ({
                                                         data-id={item.id}
                                                         isfocused={activeTreeItemId === collectionTreeItemId ? 'true' : undefined}
                                                         title={`${item.year}/${item.label}`}
-                                                        onClick={() => onCollectionItemClick(item, collectionsName)}
+                                                        onClick={() => {
+                                                            setActiveTreeItemId(collectionTreeItemId);
+                                                            collectionTreeRef.current?.focus();
+                                                            onCollectionItemClick(item, collectionsName);
+                                                        }}
                                                         onDoubleClick={() => onCollectionDoubleClick(item)}
                                                         onContextMenu={(e) =>
                                                             collectionItemContextMenuClick && collectionItemContextMenuClick(e, item)

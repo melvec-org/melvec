@@ -114,7 +114,7 @@ const ImageDetailsPanel = ({ imageDetailsObj = null, onDetailsChange, openPrevie
             )}
 
             <MetaDataRow>
-                <MetaDataLabel>File created</MetaDataLabel>
+                <MetaDataLabel>Content created</MetaDataLabel>
                 <MetaDataValue>
                     <EditableDate
                         mediaType={mediaTypes.IMAGE}

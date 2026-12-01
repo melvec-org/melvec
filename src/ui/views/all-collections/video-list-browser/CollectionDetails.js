@@ -157,7 +157,7 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
                 )}
             </div>
             {mediaList.list[0] && currentMediaDetails && (
-                <ResizableSidePanel direction="left" maxWidth={650} minWidth={400} initialWidth={400} panelId={'videoDetailsPanel'}>
+                <ResizableSidePanel direction="left" maxWidth={650} minWidth={420} initialWidth={420} panelId={'videoDetailsPanel'}>
                     {!isBulkMode && currentMediaDetails.mediaType === mediaTypes.VIDEO && (
                         <VideoDetailsPanel
                             videoDetailsObj={currentMediaDetails}

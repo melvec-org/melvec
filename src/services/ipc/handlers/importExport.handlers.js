@@ -11,6 +11,8 @@ const {
     getImportErrorsService,
     actionImportErrorService,
     startConvertAndImportMediaService,
+    deleteAllDuplicateImportErrorFilesService,
+    ignoreAllImportErrorsService,
 } = require('../../import-export/importExport.service');
 
 const importExportServiceHandlers = [
@@ -27,6 +29,8 @@ const importExportServiceHandlers = [
     [serviceMethods.IMPORT_ERRORS_GET, async () => getImportErrorsService()],
     [serviceMethods.IMPORT_ERROR_ACTION, async (actionConfig) => actionImportErrorService(actionConfig)],
     [serviceMethods.IMPORT_ERROR_CONVERT_AND_IMPORT, async (actionConfig) => startConvertAndImportMediaService(actionConfig)],
+    [serviceMethods.IMPORT_ERROR_DELETE_ALL_DUPLICATE_FILES, async () => deleteAllDuplicateImportErrorFilesService()],
+    [serviceMethods.IMPORT_ERROR_IGNORE_ALL, async () => ignoreAllImportErrorsService()],
 ];
 
 module.exports = {

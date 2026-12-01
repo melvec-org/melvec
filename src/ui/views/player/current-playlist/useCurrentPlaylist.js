@@ -61,36 +61,44 @@ const useCurrentPlaylist = () => {
            
      * @param {*} videoId 
      */
-    const playNextItem = (videoId) => {
-        if (playlistControls.autoPlay) {
-            const currentIndex = playlist.findIndex((item) => item.id === videoId);
-            if (playlistControls.shuffle) {
-                const randomIndex = Math.floor(Math.random() * playlist.length);
-                if (randomIndex !== currentIndex) {
-                } else {
-                }
-            } else {
-                const nextIndex = (currentIndex + 1) % playlist.length;
-                dispatchContext({ type: 'playVideo', payload: playlist[nextIndex] });
+    const playNextItem = (videoId, { respectAutoPlay = true } = {}) => {
+        if (respectAutoPlay && !playlistControls.autoPlay) return;
+        if (!playlist?.length) return;
+
+        const currentIndex = playlist.findIndex((item) => item.id === videoId);
+        if (currentIndex === -1) return;
+
+        if (playlistControls.shuffle && playlist.length > 1) {
+            let randomIndex = Math.floor(Math.random() * playlist.length);
+            while (randomIndex === currentIndex) {
+                randomIndex = Math.floor(Math.random() * playlist.length);
             }
+            dispatchContext({ type: 'playVideo', payload: playlist[randomIndex] });
+            return;
         }
-        // Implement logic to play next item in the playlist
+
+        const nextIndex = (currentIndex + 1) % playlist.length;
+        dispatchContext({ type: 'playVideo', payload: playlist[nextIndex] });
     };
 
-    const playPreviousItem = (videoId) => {
-        if (playlistControls.autoPlay) {
-            const currentIndex = playlist.findIndex((item) => item.id === videoId);
-            if (playlistControls.shuffle) {
-                const randomIndex = Math.floor(Math.random() * playlist.length);
-                if (randomIndex !== currentIndex) {
-                } else {
-                }
-            } else {
-                const previousIndex = (currentIndex - 1 + playlist.length) % playlist.length;
-                dispatchContext({ type: 'playVideo', payload: playlist[previousIndex] });
+    const playPreviousItem = (videoId, { respectAutoPlay = true } = {}) => {
+        if (respectAutoPlay && !playlistControls.autoPlay) return;
+        if (!playlist?.length) return;
+
+        const currentIndex = playlist.findIndex((item) => item.id === videoId);
+        if (currentIndex === -1) return;
+
+        if (playlistControls.shuffle && playlist.length > 1) {
+            let randomIndex = Math.floor(Math.random() * playlist.length);
+            while (randomIndex === currentIndex) {
+                randomIndex = Math.floor(Math.random() * playlist.length);
             }
+            dispatchContext({ type: 'playVideo', payload: playlist[randomIndex] });
+            return;
         }
-        // Implement logic to play previous item in the playlist
+
+        const previousIndex = (currentIndex - 1 + playlist.length) % playlist.length;
+        dispatchContext({ type: 'playVideo', payload: playlist[previousIndex] });
     };
 
     useEffect(() => {
@@ -104,6 +112,7 @@ const useCurrentPlaylist = () => {
         currentPlaylist: playlist,
         currentPlayingVideoDetails: videoDetailsObj,
         playNextItem,
+        playPreviousItem,
         playlistControlsData: playlistControls,
         changeControlsData,
         currentPlaylistName: stateContext.currentPlaylistName,

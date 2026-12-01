@@ -19,6 +19,7 @@ const useImportErrorManagement = () => {
     const [importErrors, setImportErrors] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [actionInProgressId, setActionInProgressId] = useState('');
+    const [isBatchActionInProgress, setIsBatchActionInProgress] = useState(false);
     const [convertAndImportInProgressId, setConvertAndImportInProgressId] = useState('');
     const [convertAndImportStatusById, setConvertAndImportStatusById] = useState({});
     const [errorMessage, setErrorMessage] = useState('');
@@ -186,16 +187,65 @@ const useImportErrorManagement = () => {
         }
     };
 
+    const deleteAllDuplicateToImport = async () => {
+        const shouldDelete = window.confirm('This will delete all duplicate import-error files and cannot be undone. Do you want to continue?');
+        if (!shouldDelete) return;
+
+        setIsBatchActionInProgress(true);
+        setErrorMessage('');
+
+        try {
+            const response = await window.api.deleteAllDuplicateImportErrorFiles();
+            if (response?.status !== 'success') {
+                setErrorMessage(response?.message || 'Failed to delete duplicate import-error files.');
+                return;
+            }
+
+            await loadImportErrors();
+        } catch (error) {
+            setErrorMessage(error.message || 'Failed to delete duplicate import-error files.');
+        } finally {
+            setIsBatchActionInProgress(false);
+        }
+    };
+
+    const ignoreAllImportErrorFiles = async () => {
+        const shouldIgnore = window.confirm(
+            'This will move all import-error files to the _melvec_ignored_ folder inside your library root. Do you want to continue?',
+        );
+        if (!shouldIgnore) return;
+
+        setIsBatchActionInProgress(true);
+        setErrorMessage('');
+
+        try {
+            const response = await window.api.ignoreAllImportErrors();
+            if (response?.status !== 'success') {
+                setErrorMessage(response?.message || 'Failed to ignore import-error files.');
+                return;
+            }
+
+            await loadImportErrors();
+        } catch (error) {
+            setErrorMessage(error.message || 'Failed to ignore import-error files.');
+        } finally {
+            setIsBatchActionInProgress(false);
+        }
+    };
+
     return {
         importErrors,
         pendingImportErrors,
         isLoading,
         actionInProgressId,
+        isBatchActionInProgress,
         convertAndImportInProgressId,
         convertAndImportStatusById,
         errorMessage,
         loadImportErrors,
         actionImportError,
+        deleteAllDuplicateToImport,
+        ignoreAllImportErrorFiles,
         startConvertAndImportMedia,
     };
 };

@@ -18,5 +18,7 @@ const importExportApi = (ipcRenderer) => ({
     getImportErrors: () => ipcRenderer.invoke(serviceMethods.IMPORT_ERRORS_GET),
     actionImportError: (actionConfig) => ipcRenderer.invoke(serviceMethods.IMPORT_ERROR_ACTION, actionConfig),
     startConvertAndImportMedia: (actionConfig) => ipcRenderer.invoke(serviceMethods.IMPORT_ERROR_CONVERT_AND_IMPORT, actionConfig),
+    deleteAllDuplicateImportErrorFiles: () => ipcRenderer.invoke(serviceMethods.IMPORT_ERROR_DELETE_ALL_DUPLICATE_FILES),
+    ignoreAllImportErrors: () => ipcRenderer.invoke(serviceMethods.IMPORT_ERROR_IGNORE_ALL),
 });
 module.exports = { importExportApi };

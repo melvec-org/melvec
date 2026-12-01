@@ -91,7 +91,7 @@ const AudioDetailsPanel = ({ audioDetailsObj = null, onDetailsChange }) => {
             )}
 
             <MetaDataRow>
-                <MetaDataLabel>File created</MetaDataLabel>
+                <MetaDataLabel>Content created</MetaDataLabel>
                 <MetaDataValue>
                     <EditableDate
                         mediaType={mediaTypes.AUDIO}

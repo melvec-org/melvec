@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import formStyles from '__styles/forms.css';
 import Button from '__components/core-components/button/Button';
 import Modal, { ModalActionFooter } from '__components/core-components/modal/Modal';
-import { getDateParts, getDaysInMonth, getRange } from '__utils/timeUtils';
+import { formatDateTime, getDateParts, getDaysInMonth, getRange } from '__utils/timeUtils';
 import keyCodes from '__constants/keyCodes';
 import responseStatus from '__constants/responseStatus';
 import { showGlobalNotification } from '__contexts/AppNotificationContext';
@@ -79,7 +79,7 @@ const DateEditForm = ({ birthdateMs, onDateEditDone, onCancel, isUpdating }) => 
     return (
         <div>
             <h3>
-                Change the file created date from <em>"{new Date(birthdateMs).toUTCString()}"</em>
+                Change the file created date from <em>"{formatDateTime(birthdateMs)}"</em>
             </h3>
             <div className={formStyles.formSection}>
                 <div className={formStyles.dateSelectiors}>
@@ -126,7 +126,7 @@ const DateEditForm = ({ birthdateMs, onDateEditDone, onCancel, isUpdating }) => 
                         onChange={(value) => updateDatePart('second', value)}
                     />
                 </div>
-                <p>{new Date(selectedDateMs).toUTCString()}</p>
+                <p>{formatDateTime(selectedDateMs)}</p>
             </div>
 
             <ModalActionFooter>
@@ -191,7 +191,7 @@ const EditableDate = ({ birthdateMs, mediaType, mediaId, onDateChange }) => {
     return (
         <>
             <span title="Click to edit this file created date" onClick={openDateEditor} onKeyDown={onDateKeyDown} tabIndex={0}>
-                {new Date(fileCreatedDateMs).toUTCString()}
+                {formatDateTime(fileCreatedDateMs)}
             </span>
             {isDateEditorOpen && (
                 <Modal isOpen={isDateEditorOpen} onClose={() => setIsDateEditorOpen(false)}>

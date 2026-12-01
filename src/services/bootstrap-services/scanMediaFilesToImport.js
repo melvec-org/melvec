@@ -6,7 +6,7 @@ const fse = require('fs-extra');
 const { writeJSONFile, readJSONFile } = require('../service-utils/fileUtils');
 const scanMediaFiles = require('../service-utils/scanMediaFiles');
 const getMediaTypeFromPath = require('../service-utils/getMediaTypeFromPath');
-const { saveImportError, validateImportErrors } = require('../import-export/importErrorManagement');
+const { saveImportError, validateImportErrors, getImportErrors } = require('../import-export/importErrorManagement');
 const { importErrorTypes } = require('../../constants/libraryManagement');
 const mediaTypes = require('../../constants/mediaTypes');
 
@@ -107,16 +107,29 @@ const moveIgnoredNonMediaFiles = async () => {
 /**
  * First it will check for media json data
  */
+const getImportErrorPathSet = () => {
+    validateImportErrors();
+    return new Set(getImportErrors().map((item) => item.path).filter(Boolean));
+};
+
+const isKnownImportErrorFile = (item = {}, importErrorPathSet = new Set()) => importErrorPathSet.has(item.path);
+
 const scanMediaFilesToImport = () => {
+    const importErrorPathSet = getImportErrorPathSet();
     const freshUnImportedFilesList = scanMediaFiles({
         rootFolder: servicePathConfig.getLibraryRootPath(),
         attributes: ['birthtimeMs', 'type', 'size'],
         exclude: getImportExcludeDirList(),
         extensions: systemConfig.SUPPORTED_MEDIA_EXTENSIONS,
-    }).map(addMediaType);
+    })
+        .filter((item) => !isKnownImportErrorFile(item, importErrorPathSet))
+        .map(addMediaType);
 
     let existingNonImportedFilesList = readJSONFile(servicePathConfig.getNonImportedLibraryDb(), []);
-    existingNonImportedFilesList = existingNonImportedFilesList.filter((item) => item.importError === undefined).map(addMediaType);
+    existingNonImportedFilesList = existingNonImportedFilesList
+        .filter((item) => item.importError === undefined)
+        .filter((item) => !isKnownImportErrorFile(item, importErrorPathSet))
+        .map(addMediaType);
 
     const mergedMap = new Map();
 

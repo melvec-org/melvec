@@ -14,6 +14,29 @@ const toUnixTimestamp = (value) => {
     return Number.isNaN(timestamp) ? null : Math.floor(timestamp);
 };
 
+const toImageContentTimestamp = (value) => {
+    if (!value) return null;
+
+    if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) return null;
+
+        return Date.UTC(
+            value.getFullYear(),
+            value.getMonth(),
+            value.getDate(),
+            value.getHours(),
+            value.getMinutes(),
+            value.getSeconds(),
+        );
+    }
+
+    const match = String(value).match(/^(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+    if (!match) return null;
+
+    const [, year, month, day, hour, minute, second] = match.map(Number);
+    return Date.UTC(year, month - 1, day, hour, minute, second);
+};
+
 const getFfmpegMediaCreationTime = async (filePath) => {
     const ffprobePath = getFfprobePath();
 
@@ -40,7 +63,7 @@ const getContentCreationTime = async (mediaPath, mediaType) => {
         if (['.jpg', '.jpeg', '.png'].includes(fileExtension)) {
             try {
                 const exif = await exifr.parse(mediaPath, ['DateTimeOriginal']);
-                return toUnixTimestamp(exif?.DateTimeOriginal);
+                return toImageContentTimestamp(exif?.DateTimeOriginal);
             } catch (err) {
                 // supress this error, we dont need it.
             }

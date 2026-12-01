@@ -163,6 +163,8 @@ const serviceMethods = {
     IMPORT_ERRORS_GET: 'getImportErrors',
     IMPORT_ERROR_ACTION: 'actionImportError',
     IMPORT_ERROR_CONVERT_AND_IMPORT: 'startConvertAndImportMedia',
+    IMPORT_ERROR_DELETE_ALL_DUPLICATE_FILES: 'deleteAllDuplicateImportErrorFiles',
+    IMPORT_ERROR_IGNORE_ALL: 'ignoreAllImportErrors',
 
     // ========== GENERAL SYSTEMS
     SYSTEM_GET_LOGS: 'getLogs',

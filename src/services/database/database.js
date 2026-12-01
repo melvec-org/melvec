@@ -79,6 +79,30 @@ const getDb = () => {
     return db || null;
 };
 
+const getMediaCounts = () => {
+    if (!db) {
+        throw new Error('Database not initialized. Call initializeDatabase first.');
+    }
+
+    try {
+        const stmt = db.prepare(`
+            SELECT
+                (SELECT COUNT(*) FROM videos) AS totalVideos,
+                (SELECT COUNT(*) FROM audios) AS totalAudios,
+                (SELECT COUNT(*) FROM images) AS totalImages
+        `);
+
+        const counts = stmt.get();
+        return {
+            totalVideos: counts.totalVideos,
+            totalAudios: counts.totalAudios,
+            totalImages: counts.totalImages,
+        };
+    } catch (err) {
+        throw new Error(`Failed to get media counts: ${err.message}`);
+    }
+};
+
 // Close database connection
 const closeDatabase = () => {
     if (db) {
@@ -94,6 +118,7 @@ const closeDatabase = () => {
 module.exports = {
     initializeDatabase,
     getDb,
+    getMediaCounts,
     closeDatabase,
     backupDatabase: (backupPath) => backupDatabase(db, backupPath),
     resetDatabase: () => resetDatabase(db),

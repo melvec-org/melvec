@@ -1,7 +1,12 @@
 const { startExportingVideos, pauseExportingVideos, resumeExportingVideos, stopExportingVideos } = require('./exportVideos');
 const { importAllMetaData, exportAllMetaData } = require('./backupMetaData');
 const { importDatabaseService, exportDatabaseService } = require('../database/backupDatabaseService');
-const { actionImportError, getImportErrors } = require('./importErrorManagement');
+const {
+    actionImportError,
+    deleteAllDuplicateImportErrorFiles,
+    getImportErrors,
+    ignoreAllImportErrors,
+} = require('./importErrorManagement');
 const { convertAndImportMedia } = require('../media-conversion/mediaConversionService');
 const { respondError, respondSuccess, respondFailure } = require('../service-utils/sendToUI');
 const responseStatus = require('../../constants/responseStatus');
@@ -77,6 +82,24 @@ const startConvertAndImportMediaService = async ({ importError, format = '' } = 
     }
 };
 
+const deleteAllDuplicateImportErrorFilesService = async () => {
+    try {
+        const result = await deleteAllDuplicateImportErrorFiles();
+        return respondSuccess('Duplicate import-error files deleted successfully', result);
+    } catch (error) {
+        return respondError(`Failed to delete duplicate import-error files: ${error.message}`);
+    }
+};
+
+const ignoreAllImportErrorsService = async () => {
+    try {
+        const result = await ignoreAllImportErrors();
+        return respondSuccess('Import-error files moved to ignored folder successfully', result);
+    } catch (error) {
+        return respondError(`Failed to ignore import-error files: ${error.message}`);
+    }
+};
+
 module.exports = {
     // video
     startExportingVideosService: startExportingVideos,
@@ -96,4 +119,6 @@ module.exports = {
     getImportErrorsService,
     actionImportErrorService,
     startConvertAndImportMediaService,
+    deleteAllDuplicateImportErrorFilesService,
+    ignoreAllImportErrorsService,
 };

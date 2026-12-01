@@ -46,6 +46,7 @@ const PlayerContent = () => {
         currentPlayingVideoDetails,
         currentPlaylistName,
         playNextItem,
+        playPreviousItem,
 
         playlistControlsData,
         changeControlsData,
@@ -55,12 +56,25 @@ const PlayerContent = () => {
         playNextItem(id);
     };
 
+    const playNext = () => {
+        playNextItem(currentPlayingVideoDetails.id, { respectAutoPlay: false });
+    };
+
+    const playPrevious = () => {
+        playPreviousItem(currentPlayingVideoDetails.id, { respectAutoPlay: false });
+    };
+
     return (
         <>
             <MainPanel>
                 {currentPlayingVideoDetails && (
                     <>
-                        <FeaturedPlayer videoInfo={currentPlayingVideoDetails} onPlayEnd={onPlayEnd} />
+                        <FeaturedPlayer
+                            videoInfo={currentPlayingVideoDetails}
+                            onPlayEnd={onPlayEnd}
+                            onPlayNext={playNext}
+                            onPlayPrevious={playPrevious}
+                        />
                         <RelatedVideos targetVideoId={currentPlayingVideoDetails.id} />
                     </>
                 )}

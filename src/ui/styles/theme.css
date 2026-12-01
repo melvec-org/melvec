@@ -111,6 +111,10 @@ html[data-theme='light'] {
     --timeline-bar-color: #aaa;
     --timeline-hover-pointer-color: #777;
     --timeline-year-color: #333;
+
+    --editable-list-bg-color: rgba(255, 255, 255, 0.9);
+    --editable-list-item-alt-bg-color: rgba(0, 0, 0, 0.03);
+    --editable-list-item-hover-bg-color: rgba(0, 0, 0, 0.05);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -204,5 +208,9 @@ html[data-theme='light'] {
         --timeline-bar-color: #666;
         --timeline-hover-pointer-color: #aaa;
         --timeline-year-color: #eee;
+
+        --editable-list-bg-color: rgba(255, 255, 255, 0.01);
+        --editable-list-item-alt-bg-color: rgba(255, 255, 255, 0.04);
+        --editable-list-item-hover-bg-color: rgba(255, 255, 255, 0.07);
     }
 }

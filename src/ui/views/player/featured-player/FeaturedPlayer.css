@@ -3,11 +3,46 @@
     width: 100%;
     aspect-ratio: 1.778;
     object-fit: contain;
+    position: relative;
 
     display: flex;
     align-items: center;
     justify-content: center;
     margin: var(--gutter-spacing) 0;
+}
+
+.playbackControls {
+    position: absolute;
+    top: 0;
+    bottom: 56px;
+    z-index: 2;
+    width: 9%;
+    border: 0;
+    color: white;
+    cursor: pointer;
+    opacity: 0;
+    font-size: 72px;
+    line-height: 1;
+    background: rgba(0, 0, 0, 0);
+    transition: opacity 150ms ease, background 150ms ease;
+}
+
+.playbackControlsVisible,
+.playbackControls:focus-visible {
+    opacity: 1;
+}
+
+.playbackControls:hover,
+.playbackControls:focus-visible {
+    background: rgba(0, 0, 0, 0.28);
+}
+
+.previousPlaybackControl {
+    left: 0;
+}
+
+.nextPlaybackControl {
+    right: 0;
 }
 .metaDataSection {
     padding: var(--gutter-spacing) 0;

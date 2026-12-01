@@ -71,8 +71,8 @@
     }
 
     .selectedFileListItem {
-        background-color: rgba(0, 0, 0, 0.05);
-        outline: var(--focus-outline);
+        background-color: var(--menu-item-selected-bg-color);
+        border-radius: 6px;
     }
 
     .fileListItem .fileName {
