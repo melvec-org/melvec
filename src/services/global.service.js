@@ -4,10 +4,10 @@ const { indexRelatedVideos } = require('./related-videos/relatedVideos');
 const { clearLogs } = require('./logs/logService');
 const { getAllCollectionNames } = require('./collections/collectionsDbService');
 const { getFolderSize } = require('./service-utils/fileUtils');
-const { resetAllVideoMetaData, resetAllImageMetaData } = require('./database/database');
+const { getMediaCounts, resetAllVideoMetaData, resetAllImageMetaData } = require('./database/database');
 const { clearTagsDbCache, getTags } = require('./tags/tagsDbService');
 const { clearPlaylistDbCache, getPlaylists } = require('./playlists/playlistsDbService');
-const { clearVideosDbCache, getAllVideoIds } = require('./video-library/videoLibraryDbService');
+const { clearVideosDbCache } = require('./video-library/videoLibraryDbService');
 const { clearVideoMetricsDbCache } = require('./video-metrics/videoMetrics');
 const { respondSuccess, respondError } = require('./service-utils/sendToUI');
 const { forceUpdateSmartLists } = require('./smart-playlists/smartPlaylists.service');
@@ -65,12 +65,15 @@ const resetAllMetaDataService = () => {
 /**
  * Builds a system-level report for the current library and runtime.
  *
- * Includes counts for videos, collections, tags, playlists, current heap usage,
- * and total library folder size.
+ * Includes counts for total media, videos, audios, images, collections, tags,
+ * playlists, current heap usage, and total library folder size.
  *
  * @async
  * @returns {Promise<{
+ *   totalMedia: number,
  *   totalVideos: number,
+ *   totalAudios: number,
+ *   totalImages: number,
  *   totalCollections: number,
  *   totalTags: number,
  *   totalPlaylists: number,
@@ -81,9 +84,13 @@ const resetAllMetaDataService = () => {
 const getSystemReportService = async () => {
     try {
         const librarySize = await getFolderSize(getLibDir());
+        const { totalVideos, totalAudios, totalImages } = getMediaCounts();
 
         return respondSuccess('System report retrieved successfully', {
-            totalVideos: getAllVideoIds().length,
+            totalMedia: totalVideos + totalAudios + totalImages,
+            totalVideos,
+            totalAudios,
+            totalImages,
             totalCollections: getAllCollectionNames().length,
             totalTags: getTags().length,
             totalPlaylists: getPlaylists().length,

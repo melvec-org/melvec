@@ -1,6 +1,5 @@
 import { useApplicationContext } from '__contexts/app.context';
 import mainThreadEvents from '__events/mainThreadEvents';
-import rendererEvents from '__events/rendererEvents';
 import applicationEvents from '__events/applicationEvents';
 import { showGlobalError, showGlobalNotification } from '__contexts/AppNotificationContext';
 import sortVideoList from '__utils/sortVideoList';
@@ -13,6 +12,7 @@ const { useEffect, useState } = require('react');
 
 const useCollectionDetailsAction = (currentCollection, currentVideoId = null) => {
     const [currentMediaDetails, setCurrentMediaDetails] = useState(null);
+    const [searchSelectedItem, setSearchSelectedItem] = useState(null);
     const [mediaList, setMediaList] = useState({ listName: '', list: [] });
     const [bulkSelectedIds, setBulkSelectedIds] = useState([]);
     const isBulkMode = bulkSelectedIds.length > 0;
@@ -41,7 +41,16 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
     };
 
     const fetchFreshDetailsAndSetState = (currentCollection) => {
-        window.api.getCollectionDetails(currentCollection.id, currentCollection.isExternal).then((mediaArr) => {
+        window.api.getCollectionDetails(currentCollection.id, currentCollection.isExternal).then((response) => {
+            if (response.status !== responseStatus.SUCCESS) {
+                setMediaList({ listName: currentCollection.label, list: [] });
+                setCurrentMediaDetails(null);
+                showGlobalError(response.message || 'Failed to get collection details', true);
+                return;
+            }
+
+            let mediaArr = response.data ? JSON.parse(response.data) : [];
+
             if (mediaArr[0]) {
                 mediaArr = mediaArr.map((item) => {
                     item.isExternal = currentCollection.isExternal;
@@ -56,7 +65,7 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
             if (stateContext?.currentBrowserState?.selectedVideoId) {
                 const selectedMedia = mediaArr.find((item) => item.id === stateContext?.currentBrowserState?.selectedVideoId);
                 if (selectedMedia) {
-                    onMediaFileSelection(selectedMedia);
+                    onMediaFileSelection(selectedMedia, true);
                 }
             }
             // check from the last saved state
@@ -81,14 +90,24 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
             fetchFreshDetailsAndSetState(currentCollection);
         }
         // kill the currentBrowserState once you achive the state
+        let clearCurrentBrowserStateTimeoutId = null;
+
         if (stateContext.currentBrowserState) {
             if (stateContext.currentBrowserState.selectedCollection !== currentCollection) {
-                dispatchContext({
-                    type: applicationEvents.GOTO_COLLECTION,
-                    payload: null,
-                });
+                clearCurrentBrowserStateTimeoutId = setTimeout(() => {
+                    dispatchContext({
+                        type: applicationEvents.GOTO_COLLECTION,
+                        payload: null,
+                    });
+                }, 1);
             }
         }
+
+        return () => {
+            if (clearCurrentBrowserStateTimeoutId) {
+                clearTimeout(clearCurrentBrowserStateTimeoutId);
+            }
+        };
     }, [currentCollection, currentVideoId]);
 
     useEffect(() => {
@@ -111,8 +130,9 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
         }
     };
 
-    const onMediaFileSelection = (selectedVideoItem) => {
+    const onMediaFileSelection = (selectedVideoItem, bringIntoView = false) => {
         setCurrentMediaDetails(selectedVideoItem);
+        setSearchSelectedItem(bringIntoView ? selectedVideoItem : null);
         window.api.setApplicationSettings('lastBrowserState', {
             selectedCollection: currentCollection,
             selectedVideoId: selectedVideoItem.id,
@@ -269,13 +289,50 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
         });
     };
 
+    const onFileCreationDateChange = (mediaId, birthtimeMs, isYearChanged) => {
+        console.log(isYearChanged);
+        if (isYearChanged) {
+            const currentMediaIndex = mediaList.list.findIndex((item) => item.id === mediaId);
+            const updatedMediaArr = mediaList.list.filter((item) => item.id !== mediaId);
+            console.log(updatedMediaArr);
+            const nextMedia = updatedMediaArr[currentMediaIndex >= updatedMediaArr.length ? updatedMediaArr.length - 1 : currentMediaIndex];
+
+            if (nextMedia) {
+                onMediaFileSelection(nextMedia);
+            } else {
+                setCurrentMediaDetails(null);
+            }
+
+            setMediaList({ listName: currentCollection.label, list: updatedMediaArr });
+            return;
+        }
+
+        setCurrentMediaDetails((prevState) => {
+            if (!prevState || prevState.id !== mediaId) return prevState;
+            return { ...prevState, birthtimeMs };
+        });
+
+        setMediaList((prevState) => ({
+            listName: prevState.listName,
+            list: prevState.list.map((item) => {
+                if (item.id === mediaId) {
+                    return { ...item, birthtimeMs };
+                }
+                return item;
+            }),
+        }));
+    };
+
     const onAnyVideoDetailsChange = ({ change, data }) => {
         switch (change) {
             case 'isNsfw':
                 onNsfwStatusChange(data.mediaId, data.isNsfw);
                 break;
             case 'fileName':
-                onFileNameChange(data.videoId, data.fileName);
+                onFileNameChange(data.mediaId, data.fileName);
+                break;
+            case 'fileCreationDate':
+                onFileCreationDateChange(data.mediaId, data.birthtimeMs, data.isYearChanged);
                 break;
             case 'importToCollectionStart':
                 onImportFileStart(data.mediaId);
@@ -295,6 +352,9 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
             case 'fileName':
                 onFileNameChange(data.mediaId, data.fileName);
                 break;
+            case 'fileCreationDate':
+                onFileCreationDateChange(data.mediaId, data.birthtimeMs, data.isYearChanged);
+                break;
             case 'deleteImageFromLibrary':
                 onMediaDelete(mediaTypes.IMAGE, data.mediaId, data.initiator);
                 break;
@@ -312,6 +372,9 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
                 break;
             case 'fileName':
                 onFileNameChange(data.mediaId, data.fileName);
+                break;
+            case 'fileCreationDate':
+                onFileCreationDateChange(data.mediaId, data.birthtimeMs, data.isYearChanged);
                 break;
             case 'deleteAudioFromLibrary':
                 onMediaDelete(mediaTypes.AUDIO, data.mediaId, data.initiator);
@@ -533,6 +596,7 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
 
     return {
         currentMediaDetails,
+        searchSelectedItem,
         mediaList,
         // bulk
         bulkSelectedIds,

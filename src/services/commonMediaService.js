@@ -4,15 +4,11 @@ const {
     updateNsfwStatusService: updateVideoNsfwStatusService,
     renameVideoFile,
     removeVideoFromLibraryService,
-    getVideoShortInfoById,
+    getAllVideoShortInfo,
     getBasicVideoDetailsById,
+    updateVideoContentCreationTimeService,
 } = require('./video-library/videoLibrary.service');
-const {
-    updateNsfwStatus: updateVideoNsfwStatus,
-    updateVideoCategory,
-    resetVideosMetaData,
-    getAllVideoIds,
-} = require('./video-library/videoLibrary');
+const { updateNsfwStatus: updateVideoNsfwStatus, updateVideoCategory, resetVideosMetaData } = require('./video-library/videoLibrary');
 const {
     updateImageTitleService,
     updateImageNsfwStatusService,
@@ -20,8 +16,9 @@ const {
     removeImageFromLibraryService,
     updateImageNsfwStatus,
     resetImagesMetaData,
+    updateImageContentCreationTimeService,
 } = require('./image-library/imageLibrary.service');
-const { getAllImageIds, getImageShortInfoById, getBasicImageDetailsById } = require('./image-library/imageLibrary');
+const { getAllImageShortInfo, getBasicImageDetailsById } = require('./image-library/imageLibrary');
 const {
     moveVideoFromOneCollectionToAnother,
     moveImageFromOneCollectionToAnother,
@@ -52,8 +49,9 @@ const {
     updateAudioNsfwStatus,
     resetAudiosMetaData,
     removeAudioFromLibraryService,
+    updateAudioContentCreationTimeService,
 } = require('./audio-library/audioLibrary.service');
-const { getAllAudioIds, getAudioShortInfoById, getBasicAudioDetailsById } = require('./audio-library/audioLibrary');
+const { getAllAudioIds, getAllAudioShortInfo, getBasicAudioDetailsById } = require('./audio-library/audioLibrary');
 const responseStatus = require('../constants/responseStatus');
 
 const validateMediaServiceArgs = (mediaType, mediaId) => {
@@ -684,17 +682,35 @@ const getMediaBasicDetailsService = (mediaType, mediaId) => {
 
 const getAllMediaShortInfoService = () => {
     try {
-        const videoShortInfoList = getAllVideoIds().map((videoId) => getVideoShortInfoById(videoId));
-        const imageShortInfoList = getAllImageIds().map((imageId) => getImageShortInfoById(imageId));
-        const audioShortInfoList = getAllAudioIds().map((audioId) => getAudioShortInfoById(audioId));
+        const videoShortInfoList = getAllVideoShortInfo();
+        const imageShortInfoList = getAllImageShortInfo();
+        const audioShortInfoList = getAllAudioShortInfo();
 
         const mediaShortInfoList = [...videoShortInfoList, ...imageShortInfoList, ...audioShortInfoList]
             .filter((mediaShortInfo) => mediaShortInfo !== null)
             .sort((a, b) => b.birthtimeMs - a.birthtimeMs);
 
-        return respondSuccess('Media short info fetched successfully', mediaShortInfoList);
+        return respondSuccess('Media short info fetched successfully', JSON.stringify(mediaShortInfoList));
     } catch (error) {
         return respondError(`Failed to fetch media short info: ${error.message}`);
+    }
+};
+
+const updateMediaContentCreationTime = (mediaType, mediaId, updatedTimeStamp) => {
+    const validationError = validateMediaServiceArgs(mediaType, mediaId);
+    if (validationError) {
+        return validationError;
+    }
+
+    switch (mediaType) {
+        case mediaTypes.VIDEO:
+            return updateVideoContentCreationTimeService(mediaId, updatedTimeStamp);
+        case mediaTypes.IMAGE:
+            return updateImageContentCreationTimeService(mediaId, updatedTimeStamp);
+        case mediaTypes.AUDIO:
+            return updateAudioContentCreationTimeService(mediaId, updatedTimeStamp);
+        default:
+            return respondError(`Unsupported media type: ${mediaType}`);
     }
 };
 
@@ -714,4 +730,5 @@ module.exports = {
     bulkMediaMetaDataResetService,
     getMediaBasicDetailsService,
     getAllMediaShortInfoService,
+    updateMediaContentCreationTime,
 };

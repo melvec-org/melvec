@@ -1,4 +1,4 @@
-const { spawn } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const { logSystemError } = require('../logs/logService');
 const { getFfmpegPath, getFfprobePath } = require('./binaryPaths');
 
@@ -63,7 +63,8 @@ function runCmd(cmd, args) {
  * @param {string[]} args - An array of arguments to pass to the command.
  * @param {Object} [opts={}] - Optional settings for the command execution.
  * @param {string|Buffer} [opts.input] - Data to write to the child process standard input before closing it.
- * @returns {Promise<{stdout: string, stderr: string}>}
+ * @param {boolean} [opts.rejectOnNonZero=true] - Whether to reject when the process exits with a non-zero code.
+ * @returns {Promise<{stdout: string, stderr: string, code?: number}>}
  */
 function runCmdCapture(cmd, args, opts = {}) {
     return new Promise((resolve, reject) => {
@@ -88,7 +89,7 @@ function runCmdCapture(cmd, args, opts = {}) {
         p.stdin.end();
 
         p.on('close', (code) => {
-            if (code === 0) return resolve({ stdout, stderr });
+            if (code === 0 || opts.rejectOnNonZero === false) return resolve({ stdout, stderr, code });
             reject(new Error(`"${cmd}" exited with code ${code}\n${stderr || stdout}`));
         });
     });
@@ -292,6 +293,28 @@ async function checkFfmpegTools() {
     };
 }
 
+/**
+ * Executes a native command through child_process.execFile and resolves with stdout/stderr.
+ *
+ * Prefer this for trusted executable paths with argument arrays, especially native macOS tools
+ * like sips and SetFile where shell parsing is not needed.
+ *
+ * @param {string} command Command or executable name to run.
+ * @param {string[]} [args=[]] Arguments passed to the command.
+ * @returns {Promise<{stdout: string, stderr: string}>}
+ */
+const execFileAsync = (command, args = []) =>
+    new Promise((resolve, reject) => {
+        execFile(command, args, (error, stdout, stderr) => {
+            if (error) {
+                reject(new Error(stderr || error.message));
+                return;
+            }
+
+            resolve({ stdout, stderr });
+        });
+    });
+
 module.exports = {
     run,
     runStoppable,
@@ -300,4 +323,5 @@ module.exports = {
     checkFfmpegTools,
     runCmd,
     runCmdCapture,
+    execFileAsync,
 };

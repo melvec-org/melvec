@@ -5,6 +5,9 @@ const interServiceEvents = require('../../events/interServiceEvents');
 const { getLibDir, getTrashBinPath } = require('../servicePathConfig');
 const { removeFile } = require('../service-utils/fileUtils');
 const { getRelativeMediaPath, getAbsoluteMediaPath } = require('../service-utils/mediaPath');
+const { getYearFromTime } = require('../service-utils/timeUtils');
+const updateContentCreationTime = require('../service-utils/updateContentCreationTime');
+const { getHiddenCollectionIds, getOrCreateCollectionByYearAndLabel } = require('../collections/collections');
 const { doesCollectionExists, addCollection } = require('../collections/collectionsDbService');
 const {
     initializeDb,
@@ -17,8 +20,8 @@ const {
     getAudioDescriptionById,
     resetAudiosMetaData,
     deleteAudioFromDb,
+    getAllAudioShortInfoFromDb,
 } = require('./audioLibraryDbService');
-const { getHiddenCollectionIds } = require('../collections/collections');
 const mediaTypes = require('../../constants/mediaTypes');
 const { getTagsByAudioId } = require('../tags/tagsDbService');
 const { MAX_SHORT_DESCRIPTION_LENGTH } = require('../../configs/appConfig');
@@ -325,21 +328,18 @@ const _getAudioDetailsById = (audioId = '') => {
     }
 };
 
-const getAudioShortInfoById = (audioId = '') => {
-    const audioDetails = getAudioDetailsById(audioId);
+const getAllAudioShortInfo = () => {
+    const audioDetailsList = getAllAudioShortInfoFromDb();
+    const hiddenCollections = getHiddenCollectionIds();
 
-    if (!audioDetails) {
-        console.error('null data is persisting, clean call please', audioId);
-        return null;
-    }
-
-    return {
+    return audioDetailsList.map((audioDetails) => ({
         mediaId: audioDetails.id,
         mediaType: mediaTypes.AUDIO,
         thumbnailURL: null,
         birthtimeMs: audioDetails.birthtimeMs,
         isNsfw: audioDetails.is_nsfw,
-    };
+        isHidden: hiddenCollections.has(audioDetails.collection_id),
+    }));
 };
 
 const getFullAudioDetailsById = (audioId = '') => {
@@ -375,6 +375,39 @@ const updateAudioMetaData = (id, description = '', embedding = '') => {
     }
 };
 
+const updateAudioContentCreationTime = async (audioId, timestamp) => {
+    const audioDetails = getAudioDetailsById(audioId);
+    if (!audioDetails) {
+        throw new Error(`Audio not found for id: ${audioId}`);
+    }
+
+    const nextBirthtimeMs = Number(timestamp);
+    if (!Number.isFinite(nextBirthtimeMs)) {
+        throw new Error(`Invalid audio content creation timestamp: ${timestamp}`);
+    }
+
+    const currentYear = getYearFromTime(audioDetails.birthtimeMs);
+    const changedYear = getYearFromTime(nextBirthtimeMs);
+
+    try {
+        const updateStatus = await updateContentCreationTime(mediaTypes.AUDIO, getAbsoluteMediaPath(audioDetails.path), nextBirthtimeMs);
+
+        if (changedYear !== currentYear) {
+            const targetCollection = getOrCreateCollectionByYearAndLabel(changedYear, audioDetails.coll);
+            await moveAudio(audioId, targetCollection);
+        }
+
+        updateAudioDetailsById(audioId, { birthtimeMs: nextBirthtimeMs });
+        return {
+            updateStatus,
+            audioDetails: getAudioDetailsById(audioId, true),
+        };
+    } catch (error) {
+        console.error(`Failed to update audio content creation time for ${audioId}: ${error.message}`);
+        throw error;
+    }
+};
+
 const initAudioLibraryService = () => {
     initializeDb();
     serviceEventBus.subscribe(interServiceEvents.IMPORT_FILE_SUCCESS, (data) => onImportFileSuccess(data));
@@ -383,13 +416,14 @@ const initAudioLibraryService = () => {
 module.exports = {
     initAudioLibraryService,
     getBasicAudioDetailsById: _getAudioDetailsById,
-    getAudioShortInfoById,
+    getAllAudioShortInfo,
     getFullAudioDetailsById,
     getAllAudioIds,
     addAudio,
     updateAudioDetailsById,
     updateAudioTitle,
     updateAudioNsfwStatus,
+    updateAudioContentCreationTime,
     deleteAudioDetails,
     moveAudio,
     renameAudioFile,

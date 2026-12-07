@@ -216,8 +216,14 @@ const AdvancedSettings = () => {
                 {!systemReport && <Button onClick={() => generateSystemReport()}>View system report</Button>}
                 {systemReport && (
                     <dl>
+                        <dt>Total Media</dt>
+                        <dd>{systemReport.totalMedia}</dd>
                         <dt>Total Videos</dt>
                         <dd>{systemReport.totalVideos}</dd>
+                        <dt>Total Audios</dt>
+                        <dd>{systemReport.totalAudios}</dd>
+                        <dt>Total Images</dt>
+                        <dd>{systemReport.totalImages}</dd>
                         <dt>Total Playlists</dt>
                         <dd>{systemReport.totalPlaylists}</dd>
                         <dt>Total Tags</dt>

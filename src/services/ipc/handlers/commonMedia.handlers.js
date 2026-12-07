@@ -18,10 +18,11 @@ const {
     bulkMediaMetaDataResetService,
     getMediaBasicDetailsService,
     getAllMediaShortInfoService,
+    updateMediaContentCreationTime,
 } = require('../../commonMediaService');
 
 const commonMediaServiceHandlers = [
-    [serviceMethods.MEDIA_UPDATE_TITLE, async (mediaType, videoId, title) => updateMediaTitleService(mediaType, videoId, title)],
+    [serviceMethods.MEDIA_UPDATE_TITLE, async (mediaType, mediaId, title) => updateMediaTitleService(mediaType, mediaId, title)],
     [
         serviceMethods.MEDIA_RENAME_FILE,
         async (mediaType, mediaId, oldFileName, newFileName) => {
@@ -114,6 +115,17 @@ const commonMediaServiceHandlers = [
             }
 
             return bulkMediaMetaDataResetService(mediaList, metaDataList);
+        },
+    ],
+    [
+        serviceMethods.MEDIA_UPDATE_CONTENT_CREATION_TIME,
+        async (mediaType, mediaId, updatedTimeStamp) => {
+            const validationError = validateMediaOperationArgs(mediaType, mediaId);
+            if (validationError) {
+                return validationError;
+            }
+
+            return updateMediaContentCreationTime(mediaType, mediaId, updatedTimeStamp);
         },
     ],
     [serviceMethods.MEDIA_GET_ALL_SHORT_INFO, async () => getAllMediaShortInfoService()],

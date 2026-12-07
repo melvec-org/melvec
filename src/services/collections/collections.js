@@ -6,6 +6,7 @@ const {
     initializeDb,
     getAllCollectionNames,
     getCollectionDetailsById,
+    getCollectionByYearAndLabel,
     addCollection,
     renameCollectionLabel,
     deleteCollection,
@@ -13,11 +14,12 @@ const {
     hideCollection,
     unhideCollection,
 } = require('./collectionsDbService');
-const { getVideoDetailsById } = require('../video-library/videoLibrary');
+const { getVideoDetailsById } = require('../video-library/videoLibraryDbService');
 const { getLibDir } = require('../servicePathConfig');
 const { renameDirectory, removeEmptyDirectories } = require('../service-utils/fileUtils');
 const indexingEvents = require('../../events/indexingEvents');
 const mediaTypes = require('../../constants/mediaTypes');
+const { DEFAULT_COLLECTION_YEAR } = require('../../configs/systemConfig');
 
 const getMediaByCollection = (collectionId) => {
     const collection = getCollectionDetailsById(collectionId);
@@ -47,9 +49,19 @@ const addNewCollection = (year, label, isHidden) => {
     if (year !== '' && label !== '' && typeof isHidden === 'boolean') {
         const collectionId = getUniqueID();
         addCollection(collectionId, label, year, isHidden);
+        return getCollectionDetailsById(collectionId);
     } else {
         return null;
     }
+};
+
+const getOrCreateCollectionByYearAndLabel = (year, label, isHidden = false) => {
+    const existingCollection = getCollectionByYearAndLabel(year, label);
+    if (existingCollection) {
+        return existingCollection;
+    }
+
+    return addNewCollection(year, label, isHidden);
 };
 
 /**
@@ -87,7 +99,9 @@ const getCollectionsList = () => {
             return item;
         })
         .sort((a, b) => {
-            return a.year - b.year;
+            if (a.year !== DEFAULT_COLLECTION_YEAR) {
+                return b.year - a.year;
+            }
         });
 
     return transformedCollections;
@@ -162,6 +176,7 @@ module.exports = {
     getVideosByCollections,
 
     addNewCollection,
+    getOrCreateCollectionByYearAndLabel,
     renameCollectionLabel,
     renameCollection,
     removeCollection,

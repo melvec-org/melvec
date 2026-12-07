@@ -27,6 +27,7 @@ const VideoTile = ({
             item.id,
             item.isExternal ? `${item.path}` : `${stateContext.userPreferences.libraryPath}/${item.path}`,
             item.isExternal ? true : false,
+            mediaType,
         );
     };
     const getClassName = () => {

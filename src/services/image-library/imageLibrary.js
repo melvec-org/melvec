@@ -5,6 +5,9 @@ const interServiceEvents = require('../../events/interServiceEvents');
 const { getLibDir, getTrashBinPath, getThumbnailsDir } = require('../servicePathConfig');
 const { removeFile } = require('../service-utils/fileUtils');
 const { getRelativeMediaPath, getAbsoluteMediaPath } = require('../service-utils/mediaPath');
+const { getYearFromTime } = require('../service-utils/timeUtils');
+const updateContentCreationTime = require('../service-utils/updateContentCreationTime');
+const { getHiddenCollectionIds, getOrCreateCollectionByYearAndLabel } = require('../collections/collections');
 const { doesCollectionExists, addCollection } = require('../collections/collectionsDbService');
 const {
     initializeDb,
@@ -17,8 +20,8 @@ const {
     updateDescriptionAndEmbedding,
     getImageDescriptionById,
     resetImagesMetaData,
+    getAllImageShortInfoFromDb,
 } = require('./imageLibraryDbService');
-const { getHiddenCollectionIds } = require('../collections/collections');
 const mediaTypes = require('../../constants/mediaTypes');
 const faceExtractionStatus = require('../../constants/faceExtractionStatus');
 const { getTagsByImageId } = require('../tags/tagsDbService');
@@ -344,21 +347,18 @@ const _getImageDetailsById = (imageId = '') => {
     }
 };
 
-const getImageShortInfoById = (imageId = '') => {
-    const imageDetails = getImageDetailsById(imageId);
+const getAllImageShortInfo = () => {
+    const imageDetailsList = getAllImageShortInfoFromDb();
+    const hiddenCollections = getHiddenCollectionIds();
 
-    if (!imageDetails) {
-        console.error('null data is persisting, clean call please', imageId);
-        return null;
-    }
-
-    return {
+    return imageDetailsList.map((imageDetails) => ({
         mediaId: imageDetails.id,
         mediaType: mediaTypes.IMAGE,
-        thumbnailURL: path.join(getThumbnailsDir(), `${imageId}.jpg`),
+        thumbnailURL: path.join(getThumbnailsDir(), `${imageDetails.id}.jpg`),
         birthtimeMs: imageDetails.birthtimeMs,
         isNsfw: imageDetails.is_nsfw,
-    };
+        isHidden: hiddenCollections.has(imageDetails.collection_id),
+    }));
 };
 
 const getFullImageDetailsById = (imageId = '') => {
@@ -400,6 +400,39 @@ const updateImageMetaData = (id, description = '', embedding = '') => {
     }
 };
 
+const updateImageContentCreationTime = async (imageId, timestamp) => {
+    const imageDetails = getImageDetailsById(imageId);
+    if (!imageDetails) {
+        throw new Error(`Image not found for id: ${imageId}`);
+    }
+
+    const nextBirthtimeMs = Number(timestamp);
+    if (!Number.isFinite(nextBirthtimeMs)) {
+        throw new Error(`Invalid image content creation timestamp: ${timestamp}`);
+    }
+
+    const currentYear = getYearFromTime(imageDetails.birthtimeMs);
+    const changedYear = getYearFromTime(nextBirthtimeMs);
+
+    try {
+        const updateStatus = await updateContentCreationTime(mediaTypes.IMAGE, getAbsoluteMediaPath(imageDetails.path), nextBirthtimeMs);
+
+        if (changedYear !== currentYear) {
+            const targetCollection = getOrCreateCollectionByYearAndLabel(changedYear, imageDetails.coll);
+            await moveImage(imageId, targetCollection);
+        }
+
+        updateImageDetailsById(imageId, { birthtimeMs: nextBirthtimeMs });
+        return {
+            updateStatus,
+            imageDetails: getImageDetailsById(imageId, true),
+        };
+    } catch (error) {
+        console.error(`Failed to update image content creation time for ${imageId}: ${error.message}`);
+        throw error;
+    }
+};
+
 const initImageLibraryService = () => {
     initializeDb();
     serviceEventBus.subscribe(interServiceEvents.IMPORT_FILE_SUCCESS, (data) => onImportFileSuccess(data));
@@ -408,13 +441,14 @@ const initImageLibraryService = () => {
 module.exports = {
     initImageLibraryService,
     getBasicImageDetailsById: _getImageDetailsById,
-    getImageShortInfoById,
+    getAllImageShortInfo,
     getFullImageDetailsById,
     getAllImageIds,
     addImage,
     updateImageDetailsById,
     updateImageTitle,
     updateImageNsfwStatus,
+    updateImageContentCreationTime,
     deleteImageDetails,
     moveImage,
     renameImageFile,

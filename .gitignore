@@ -40,3 +40,12 @@ native/face/MakeFile
 
 native/face/melvec-face-test.js
 native/face/CMakeFiles/Makefile2
+
+native/melvec-exif/CMakeFiles/**/**.*
+native/melvec-exif/cmake_install.cmake
+native/melvec-exif/CMakeCache.txt
+native/melvec-exif/MakeFile
+
+
+native/melvec-exif/melvec-face-test.js
+native/melvec-exif/CMakeFiles/Makefile2

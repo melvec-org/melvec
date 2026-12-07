@@ -15,6 +15,7 @@ const { initPrimaryServices } = require('./bootstrap-services/initPrimaryService
 const { initSecondaryServices } = require('./bootstrap-services/initSecondaryServices');
 const { registerHandlers } = require('./ipc/registerHandlers');
 const { handleRenderEventSubscription } = require('./ipc/eventSubscriptions');
+const { hasImportErrors } = require('./import-export/importErrorManagement');
 
 let serviceConfig = {};
 
@@ -40,8 +41,18 @@ const getInitialLibraryState = () => {
     const videoCategories = getAllVideoCategories();
     const userPreferences = userPreferenceStore.getAll();
     const hideHiddenCollections = userPreferenceStore.get('hideHiddenCollections') || false;
+    const hasImportErrorsFlag = hasImportErrors();
 
-    return { tags, playlists, collections, watchFolders, videoCategories, userPreferences, hideHiddenCollections };
+    return {
+        tags,
+        playlists,
+        collections,
+        watchFolders,
+        videoCategories,
+        userPreferences,
+        hideHiddenCollections,
+        hasImportErrors: hasImportErrorsFlag,
+    };
 };
 
 module.exports = {

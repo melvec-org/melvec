@@ -3,9 +3,12 @@ const devConfig = require('../configs/devConfig');
 const serviceGateway = require('../services/serviceGateway');
 const servicePathConfig = require('../services/servicePathConfig');
 const mainThreadEvents = require('../events/mainThreadEvents');
-const { MAX_RECENTLY_USED_LIBRARY_PATH_COUNT } = require('../configs/systemConfig');
-const { doesFileExist } = require('../services/service-utils/fileUtils');
-const { scanMediaFilesToImport } = require('../services/bootstrap-services/scanMediaFilesToImport');
+const recentLibraryRecovery = require('./recentLibraryRecovery');
+const {
+    scanMediaFilesToImport,
+    scanUnsupportedMediaFiles,
+    moveIgnoredNonMediaFiles,
+} = require('../services/bootstrap-services/scanMediaFilesToImport');
 const { importMedia, cleanupImportSourceFolders } = require('../services/bootstrap-services/importMedia');
 const { createInitialTestBed, resetTagsData } = require('../services/createTestBed');
 const { requestForApplicationClosing } = require('./activityController');
@@ -13,6 +16,7 @@ const { emitToUI } = require('../services/service-utils/sendToUI');
 const { isDev } = require('../services/service-utils/env');
 const { selectLibraryRootPath } = require('./fileSystemHandlers');
 const { isAbsoluteExistingDirectory } = require('../services/service-utils/ipcValidation');
+const { startNextPendingProcessingTask } = require('../services/media-processing/mediaProcessing');
 
 /**
  * This scans for initial system configuration and validate it.
@@ -34,18 +38,6 @@ const libraryImportStatus = {
     IMPORT_ERROR: 'import_error',
 };
 
-// keep the last used path at the 0th position and return only x amount of items as per MAX_RECENTLY_USED_LIBRARY_PATH_COUNT
-const saveLastUsedLibraryPath = async (libraryPath) => {
-    const lastUsedLibraryPaths = userPreferenceStore.get('lastUsedLibraryPaths') || [];
-    if (lastUsedLibraryPaths.indexOf(libraryPath) !== -1) {
-        lastUsedLibraryPaths.splice(lastUsedLibraryPaths.indexOf(libraryPath), 1);
-        lastUsedLibraryPaths.unshift(libraryPath);
-    } else {
-        lastUsedLibraryPaths.unshift(libraryPath);
-    }
-    userPreferenceStore.set('lastUsedLibraryPaths', lastUsedLibraryPaths.slice(0, MAX_RECENTLY_USED_LIBRARY_PATH_COUNT));
-};
-
 /**
  * Scans for pending media files and imports them into the active library.
  * Cleanup of temporary import-source folders always runs after the import attempt.
@@ -61,11 +53,11 @@ const validateLibraryData = async (webContents) => {
     };
     const filesToImport = scanMediaFilesToImport();
 
-    if (filesToImport.length === 0) {
-        return { importStatus: libraryImportStatus.COMPLETE, errorDetails: '' };
-    }
-
     try {
+        if (filesToImport.length === 0) {
+            return { importStatus: libraryImportStatus.COMPLETE, errorDetails: '' };
+        }
+
         const importResult = await importMedia(filesToImport, servicePathConfig.getLibDir(), webContents);
 
         if (importResult.status === importStatus.FAILURE) {
@@ -78,7 +70,9 @@ const validateLibraryData = async (webContents) => {
 
         return { importStatus: libraryImportStatus.COMPLETE, errorDetails: '' };
     } finally {
-        cleanupImportSourceFolders();
+        scanUnsupportedMediaFiles();
+        await moveIgnoredNonMediaFiles();
+        await cleanupImportSourceFolders();
     }
 };
 
@@ -90,12 +84,13 @@ const onNewLibraryFolderSelection = async (path = '', webContents) => {
     });
 };
 
-const buildInitialLibraryPayload = ({ importWarning = null }) => {
+const buildInitialLibraryPayload = ({ importWarning = null, startupWarning = null }) => {
     const initialLibraryState = serviceGateway.getInitialLibraryState();
 
     return {
         ...initialLibraryState,
         importWarning,
+        startupWarning,
     };
 };
 
@@ -113,8 +108,9 @@ const buildInitialLibraryPayload = ({ importWarning = null }) => {
  * @param {string} options.libraryRootPath - Absolute path to the selected library root.
  * @param {Electron.WebContents} options.webContents - Renderer target for bootstrap-related UI events.
  * @param {boolean} [options.isNewSelection=false] - Whether this init came from switching/selecting a new library.
+ * @param {string|null} [options.startupWarning=null] - Non-blocking warning to show after successful startup.
  */
-const initializeLibrary = async ({ libraryRootPath, webContents, isNewSelection = false }) => {
+const initializeLibrary = async ({ libraryRootPath, webContents, isNewSelection = false, startupWarning = null }) => {
     // Step 01: Configure library root path
     if (isNewSelection) {
         userPreferenceStore.set('libraryRootPath', libraryRootPath);
@@ -142,7 +138,7 @@ const initializeLibrary = async ({ libraryRootPath, webContents, isNewSelection 
     userPreferenceStore.set('libraryPath', servicePathConfig.getLibDir());
 
     if (isNewSelection) {
-        saveLastUsedLibraryPath(libraryRootPath);
+        recentLibraryRecovery.saveLastUsedLibraryPath(libraryRootPath);
     }
 
     // Step 06: Emitting result to UI
@@ -150,8 +146,15 @@ const initializeLibrary = async ({ libraryRootPath, webContents, isNewSelection 
         isNewSelection ? mainThreadEvents.ON_NEW_LIBRARY_SELECTION_COMPLETE : mainThreadEvents.ON_SUCCESSFUL_INIT,
         buildInitialLibraryPayload({
             importWarning: importStatus === libraryImportStatus.PARTIAL_COMPLETE ? errorDetails : null,
+            startupWarning,
         }),
     );
+
+    // Give the renderer time to process the bootstrap event and paint the initial library UI
+    // before enqueueing potentially large background processing work.
+    setTimeout(() => {
+        startNextPendingProcessingTask();
+    }, 1000);
 };
 
 /**
@@ -174,8 +177,20 @@ const bootstrap = async (webContents) => {
         }
 
         // step - 03 check if library root path do exist
-        if (!doesFileExist(libraryRootPath)) {
-            emitToUI(mainThreadEvents.ON_LIBRARY_PATH_NOT_FOUND, null);
+        if (!isAbsoluteExistingDirectory(libraryRootPath)) {
+            const recoveryResult = recentLibraryRecovery.recoverMissingLibraryRootPath(libraryRootPath);
+
+            if (recoveryResult.fallbackLibraryRootPath) {
+                await initializeLibrary({
+                    libraryRootPath: recoveryResult.fallbackLibraryRootPath,
+                    webContents,
+                    isNewSelection: false,
+                    startupWarning: recoveryResult.startupWarning,
+                });
+                return;
+            }
+
+            emitToUI(mainThreadEvents.ON_LIBRARY_PATH_NOT_FOUND, recoveryResult.recoveryPayload);
             return;
         }
 

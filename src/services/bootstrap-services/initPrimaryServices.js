@@ -11,6 +11,7 @@ const { initCollectionsService } = require('../collections/collections.service')
 const { initWatchFolderService } = require('../watch-folders/watchFolders.service');
 const { initLocationService } = require('../location/location.service');
 const { initSubjectsService } = require('../subjects/subjects.service');
+const { initMediaProcessingService } = require('../media-processing/mediaProcessing');
 
 const initPrimaryServices = () => {
     initLibraryLogService();
@@ -26,6 +27,7 @@ const initPrimaryServices = () => {
     initCollectionsService();
     initWatchFolderService();
     initSubjectsService();
+    initMediaProcessingService();
 };
 module.exports = {
     initPrimaryServices,

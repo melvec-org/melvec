@@ -88,7 +88,14 @@ const useTimeline = () => {
 
         window.api.getAllMediaShortInfo().then((response) => {
             if (response.status === responseStatus.SUCCESS) {
-                setMediaShortInfoList(response.data || []);
+                const mediaShortInfo = response.data ? JSON.parse(response.data) : [];
+
+                if (mediaShortInfo.length > 0 && applicationContext?.userPreferences?.hideHiddenCollections === true) {
+                    const filteredMediaList = mediaShortInfo.filter((item) => !item.isHidden);
+                    setMediaShortInfoList(filteredMediaList);
+                } else {
+                    setMediaShortInfoList(mediaShortInfo);
+                }
             } else {
                 setError(response.message);
             }
@@ -207,6 +214,12 @@ const useTimeline = () => {
             }
         };
     }, []);
+
+    useEffect(() => {
+        if (applicationContext?.userPreferences?.hideHiddenCollections) {
+            getAllMediaShortInfo();
+        }
+    }, [applicationContext?.userPreferences?.hideHiddenCollections]);
 
     return {
         mediaShortInfoList,

@@ -13,7 +13,7 @@ import Thumbnail from '__components/core-components/thumbnail/Thumbnail';
 import applicationMenuEvents from '__events/applicationMenuEvents';
 import { registerAccKeyListener, unregisterAccKeyListener } from '__utils/acceleratorKeysListenerRegistry';
 import { useApplicationContext } from '__contexts/app.context';
-import AiIcon from '__components/core-components/icons/aiIcon';
+import AiIcon from '__components/core-components/icons/AiIcon';
 import mediaTypes from '__constants/mediaTypes';
 
 const TYPE_DEBOUNCE_TIME = 500;
@@ -64,6 +64,7 @@ const GlobalSearch = () => {
         currentFocusPointer,
         setCurrentFocusPointer,
         correctedSearchText,
+        isSearchInProgress,
     } = useGlobalSearchAction();
 
     const [stateContext] = useApplicationContext();
@@ -449,12 +450,12 @@ const GlobalSearch = () => {
             )}
 
             {showResultsPanel && (
-                <div className={style.searchResultsPanel}>
-                    {searchSuggestions.length > 0 && (
+                <div className={style.searchResultsPanel} data-processing={isSearchInProgress ? 'true' : 'false'}>
+                    {searchSuggestions?.suggestedKeywords?.length > 0 && (
                         <div className={style.relatedSearch}>
-                            <div className={style.label}>Related Search</div>
+                            <div className={style.label}>Related Search: </div>
                             <div className={style.searchSuggestionList}>
-                                {searchSuggestions.map((item) => (
+                                {searchSuggestions.suggestedKeywords.map((item) => (
                                     <Chip
                                         className={style.suggestedKeywords}
                                         key={item.id}

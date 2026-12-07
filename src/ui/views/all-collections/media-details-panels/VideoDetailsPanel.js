@@ -22,6 +22,7 @@ import { MetaDataRow, MetaDataHeader, MetaDataLabel, MetaDataValue } from '__com
 import mediaTypes from '__constants/mediaTypes';
 import EditableLocation from '__components/editable-location/EditableLocation';
 import EditableSubjects from '__components/editable-subjects/EditableSubjects';
+import EditableDate from '__components/editable-date/EditableDate';
 
 const VideoDetailsPanel = ({ videoDetailsObj = null, onDetailsChange, playPreview }) => {
     const [stateContext] = useApplicationContext();
@@ -53,7 +54,7 @@ const VideoDetailsPanel = ({ videoDetailsObj = null, onDetailsChange, playPrevie
     const onContextMenuClick = (event, path) => {
         event.preventDefault();
         window.api.send(ipcChannels.CONTEXT_MENU_REQUEST, {
-            source: mediaTypes.VIDEO,
+            source: 'mediaItem',
             data: {
                 path: path,
             },
@@ -114,8 +115,20 @@ const VideoDetailsPanel = ({ videoDetailsObj = null, onDetailsChange, playPrevie
                 </MetaDataRow>
             )}
             <MetaDataRow>
-                <MetaDataLabel>File created</MetaDataLabel>
-                <MetaDataValue>{new Date(updatedVideoDetails.birthtimeMs).toUTCString()}</MetaDataValue>
+                <MetaDataLabel>Content created</MetaDataLabel>
+                <MetaDataValue>
+                    <EditableDate
+                        mediaType={mediaTypes.VIDEO}
+                        mediaId={updatedVideoDetails.id}
+                        birthdateMs={updatedVideoDetails.birthtimeMs}
+                        onDateChange={(birthdateMs, isYearChanged) =>
+                            onDetailsChange({
+                                change: 'fileCreationDate',
+                                data: { mediaId: updatedVideoDetails.id, birthtimeMs: birthdateMs, isYearChanged },
+                            })
+                        }
+                    />
+                </MetaDataValue>
             </MetaDataRow>
             <MetaDataRow>
                 <MetaDataLabel>File Size</MetaDataLabel>

@@ -17,8 +17,9 @@ import EditableTagList from '__components/editable-tag-list/EditableTagList';
 import EditableDescription from '__components/editable-description/EditableDescription';
 import EditableLocation from '__components/editable-location/EditableLocation';
 import EditableSubjects from '__components/editable-subjects/EditableSubjects';
+import EditableDate from '__components/editable-date/EditableDate';
 
-const ImageDetailsPanel = ({ imageDetailsObj = null, onDetailsChange }) => {
+const ImageDetailsPanel = ({ imageDetailsObj = null, onDetailsChange, openPreview = false }) => {
     const [stateContext] = useApplicationContext();
     const [imageDimensions, setImageDimensions] = useState('');
     const containerRef = useRef(null);
@@ -77,6 +78,7 @@ const ImageDetailsPanel = ({ imageDetailsObj = null, onDetailsChange }) => {
                 onLoad={onImageLoad}
                 isNsfw={Boolean(updatedImageDetails.isNsfw)}
                 hideNsfwContent={Boolean(stateContext?.userPreferences?.hideNsfwContent)}
+                openPreview={openPreview}
                 onLoadError={() =>
                     onDetailsChange({
                         change: 'deleteImageFromLibrary',
@@ -112,8 +114,20 @@ const ImageDetailsPanel = ({ imageDetailsObj = null, onDetailsChange }) => {
             )}
 
             <MetaDataRow>
-                <MetaDataLabel>File created</MetaDataLabel>
-                <MetaDataValue>{new Date(updatedImageDetails.birthtimeMs).toUTCString()}</MetaDataValue>
+                <MetaDataLabel>Content created</MetaDataLabel>
+                <MetaDataValue>
+                    <EditableDate
+                        mediaType={mediaTypes.IMAGE}
+                        mediaId={updatedImageDetails.id}
+                        birthdateMs={updatedImageDetails.birthtimeMs}
+                        onDateChange={(birthdateMs, isYearChanged) =>
+                            onDetailsChange({
+                                change: 'fileCreationDate',
+                                data: { mediaId: updatedImageDetails.id, birthtimeMs: birthdateMs, isYearChanged },
+                            })
+                        }
+                    />
+                </MetaDataValue>
             </MetaDataRow>
 
             <MetaDataRow>

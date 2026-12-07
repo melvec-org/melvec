@@ -1,0 +1,54 @@
+.importErrorListContainer {
+    padding: 0;
+    max-height: 100vh;
+    overflow-y: scroll;
+    background-color: var(--editable-list-bg-color);
+    border: 1px solid var(--app-bar-border-color);
+    margin-top: 10px;
+}
+.importErrorListItem {
+    display: flex;
+    padding: 10px;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: '1px solid var(--app-bar-border-color)';
+    &:nth-child(2n + 1) {
+        background-color: var(--editable-list-item-alt-bg-color);
+    }
+    &:hover {
+        background-color: var(--editable-list-item-hover-bg-color);
+    }
+}
+
+.errorFileName {
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.revealIcon {
+    height: 18px;
+    > span {
+        height: 16px;
+    }
+    svg {
+        width: 14px;
+        height: 14px;
+    }
+}
+.errorDetails {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.actionControl {
+    flex: 0 0 auto;
+}
+.actionButtons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.mediaType {
+    text-transform: capitalize;
+}

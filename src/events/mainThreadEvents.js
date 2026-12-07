@@ -32,10 +32,14 @@ const mainThreadEvents = {
     ON_BATCH_PREVIEW_PROCESS: 'mainThreadEvents/onBatchPreviewProcess',
     ON_BULK_IMPORT_TO_COLLECTION_PROCESS: 'mainThreadEvents/onBulkImportToCollectionProcess',
     ON_BATCH_FACE_EXTRACTION_PROCESS: 'mainThreadEvents/onBatchFaceExtractionProcess',
+    ON_IMPORT_ERROR_CONVERT_AND_IMPORT_PROCESS: 'mainThreadEvents/onImportErrorConvertAndImportProcess',
 
     ON_VIDEO_DESCRIPTION_GENERATED: 'mainThreadEvents/onVideoDescriptionGenerated',
     ON_IMAGE_DESCRIPTION_GENERATED: 'mainThreadEvents/onImageDescriptionGenerated',
     ON_AUDIO_DESCRIPTION_GENERATED: 'mainThreadEvents/onAudioDescriptionGenerated',
+
+    // batch process
+    ON_BATCH_THUMBNAIL_PROCESS: 'mainThreadEvents/onBatchThumbnailProcess',
 };
 
 module.exports = mainThreadEvents;

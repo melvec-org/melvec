@@ -1,4 +1,4 @@
-const { getBasicVideoDetailsById, getAllVideos } = require('../video-library/videoLibrary.service');
+const { getBasicVideoDetailsById } = require('../video-library/videoLibrary.service');
 const {
     getMostSearchedVideos,
     getLeastPlayedVideos,
@@ -19,7 +19,9 @@ const {
 const { getWatchHistory, getSearchedVideos } = require('../history/actionHistory.service');
 const { getMostViewedVideos } = require('../video-metrics/videoMetrics.service');
 const { getTopRatedVideosList } = require('../video-metrics/videoMetrics.service');
-const { respondSuccess } = require('../service-utils/sendToUI');
+const { respondSuccess, respondError } = require('../service-utils/sendToUI');
+
+const { getAllVideoShortInfoFromDb } = require('../video-library/videoLibraryDbService');
 
 const smartListGetMap = {
     mostSearched: getMostSearchedVideos,
@@ -50,15 +52,28 @@ const getNewlyAddedVideosSmartList = () => _getSmartPlaylist('newlyAdded');
 const getRecentlyPlayedVideosSmartList = () => _getSmartPlaylist('recentlyPlayed');
 const getTopRatedVideosSmartList = () => _getSmartPlaylist('topRated');
 
-const getEchoesSmartList = () => {
-    const echoes = getEchoes();
-    const echoesVideoList = echoes.map((item) => {
-        return {
-            year: item.year,
-            videos: item.videos.map((videoId) => getBasicVideoDetailsById(videoId)),
+const EMPTY_ECHOES_SMART_LIST = { period: null, mediaList: [] };
+
+const getEchoesSmartListService = () => {
+    try {
+        const echoes = getEchoes();
+        if (!echoes) {
+            return respondSuccess('Echoes', EMPTY_ECHOES_SMART_LIST);
+        }
+
+        const echoesVideoList = {
+            period: echoes.period,
+            mediaList: echoes.mediaList.map((item) => {
+                return {
+                    year: item.year,
+                    videos: item.videos.map((videoId) => getBasicVideoDetailsById(videoId)),
+                };
+            }),
         };
-    });
-    return respondSuccess('Echoes', echoesVideoList);
+        return respondSuccess('Echoes', echoesVideoList);
+    } catch (e) {
+        return respondError('Failed to get the echoes');
+    }
 };
 
 /**
@@ -66,10 +81,12 @@ const getEchoesSmartList = () => {
  */
 const forceUpdateSmartLists = () => {
     // updateNewlyAdded videos
-    const allVideos = getAllVideos();
+
+    const allVideos = getAllVideoShortInfoFromDb();
     updateNewlyAddedVideos(allVideos);
 
     // update echoes
+
     populateEchoes(allVideos);
 
     // update recently played videos
@@ -99,7 +116,7 @@ module.exports = {
     getLeastPlayedVideosSmartList,
     getMostSearchedVideosSmartList,
     getTopRatedVideosSmartList,
-    getEchoesSmartList,
+    getEchoesSmartListService,
     forceUpdateSmartLists,
     initSmartPlaylistsService,
 };

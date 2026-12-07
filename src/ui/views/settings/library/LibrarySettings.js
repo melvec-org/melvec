@@ -10,8 +10,9 @@ import InputComboBox from '__components/core-components/input-combo-box/InputCom
 import Modal, { ModalActionFooter } from '__components/core-components/modal/Modal';
 
 import ipcChannels from '__constants/ipcChannels';
+import ImportErrorManagement from './ImportErrorManagement';
 
-const GeneralSettings = () => {
+const LibrarySettings = () => {
     const [stateContext] = useApplicationContext();
     const [pendingPath, setPendingPath] = useState(null);
 
@@ -52,7 +53,7 @@ const GeneralSettings = () => {
             </Modal>
             <HeaderControlBar>
                 <HeaderControlBarLeft>
-                    <h3>General Settings</h3>
+                    <h3>Library Paths</h3>
                 </HeaderControlBarLeft>
             </HeaderControlBar>
             <div className={formStyles.formInputWrapper}>
@@ -79,7 +80,8 @@ const GeneralSettings = () => {
                     videos/images.
                 </p>
             </div>
+            {stateContext.hasImportErrors && <ImportErrorManagement />}
         </div>
     );
 };
-export default GeneralSettings;
+export default LibrarySettings;

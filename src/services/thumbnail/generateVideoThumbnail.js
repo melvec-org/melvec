@@ -1,8 +1,8 @@
 const fs = require('fs');
 const path = require('path');
-const { runCmd } = require('./process');
-const { getFfmpegPath } = require('./binaryPaths');
-const { getVideoDuration } = require('./getVideoDuration');
+const { runCmd } = require('../service-utils/process');
+const { getFfmpegPath } = require('../service-utils/binaryPaths');
+const { probeVideoFile } = require('../service-utils/probeVideoFile');
 
 const THUMBNAIL_WIDTH = 320;
 const THUMBNAIL_HEIGHT = 180;
@@ -35,8 +35,10 @@ const generateVideoThumbnail = async ({
 
     const thumbnailPath = path.join(thumbnailFolder, `${videoId}.jpg`);
 
-    const duration = await getVideoDuration(videoPath);
-    const t = Math.max(0, duration / 2);
+    const { hasVideo, durationSec } = await probeVideoFile(videoPath);
+    if (!hasVideo) throw new Error('createThumbnail: No visual stream found');
+
+    const t = Math.max(0, durationSec / 2);
 
     const ffmpegPath = getFfmpegPath();
 

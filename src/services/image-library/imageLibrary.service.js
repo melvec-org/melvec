@@ -1,3 +1,4 @@
+const { rotateImage } = require('../service-utils/imageUtils');
 const { respond, respondSuccess, respondError } = require('../service-utils/sendToUI');
 const {
     initImageLibraryService,
@@ -8,6 +9,7 @@ const {
     importImageFromWatchedDirectory,
     updateImageTitle,
     updateImageNsfwStatus,
+    updateImageContentCreationTime,
     renameImageFile,
     resetImagesMetaData,
 } = require('./imageLibrary');
@@ -56,6 +58,25 @@ const getFullImageDetailsService = (imageId) => {
     }
 };
 
+const rotateImageService = async (imagePath, degrees = 90) => {
+    try {
+        const rotatedImagePath = await rotateImage(imagePath, degrees);
+
+        return respondSuccess('Image rotated successfully', rotatedImagePath);
+    } catch (error) {
+        return respondError(`system error while rotating image. ${error.message}`);
+    }
+};
+
+const updateImageContentCreationTimeService = async (imageId, updatedTimeStamp) => {
+    try {
+        const result = await updateImageContentCreationTime(imageId, updatedTimeStamp);
+        return respondSuccess('Image content creation time updated successfully', result);
+    } catch (error) {
+        return respondError(`system error while updating content creation time. ${error.message}`);
+    }
+};
+
 /**
  * @param {string} imageId   - ID of the image to delete
  * @param {string} initiator - 'user' | 'ENOENT'
@@ -87,6 +108,8 @@ module.exports = {
     updateImageTitleService,
     updateImageNsfwStatusService,
     updateImageNsfwStatus,
+    updateImageContentCreationTimeService,
     renameImageFileService,
+    rotateImageService,
     resetImagesMetaData,
 };

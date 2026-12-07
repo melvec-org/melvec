@@ -165,49 +165,75 @@ const getTopNMostViewedVideos = (videos, n = 20) => {
                 views: getVideoMetricsByVideoId(item)?.views || 0,
             };
         })
-        .filter((item) => item.views > 0)
         .sort((a, b) => b.views - a.views)
         .map((item) => item.id);
 
     return videosWithMeta.slice(0, n);
 };
-// this scanns all videos that were created last year or previous year on the same week as today
-const populateEchoes = (videos = []) => {
-    if (videos.length === 0) {
-        smartPlaylistData.echoes = [];
-        return [];
-    }
-
-    const currentDate = new Date();
-    const currentWeekNumber = getWeekNumber(currentDate);
-    const currentYear = currentDate.getFullYear();
-
+const getEchoesMediaList = (videos, matchesPeriod) => {
     const echoesMap = new Map();
 
     for (const v of videos) {
-        const videoYear = parseInt(v.year);
-        if (!videoYear || videoYear >= currentYear) continue;
-
         const birthDate = v.birthtimeMs ? new Date(v.birthtimeMs) : null;
         if (!birthDate) continue;
 
-        const videoWeekNumber = getWeekNumber(birthDate);
-        if (videoWeekNumber === currentWeekNumber) {
-            if (!echoesMap.has(videoYear)) {
-                echoesMap.set(videoYear, []);
-            }
-            echoesMap.get(videoYear).push(v.id);
+        const videoYear = birthDate.getFullYear();
+        if (!matchesPeriod(birthDate, videoYear)) continue;
+
+        if (!echoesMap.has(videoYear)) {
+            echoesMap.set(videoYear, []);
         }
+        echoesMap.get(videoYear).push(v.id);
     }
 
-    // Step 2: Convert the map to a sorted array of objects (descending year)
-    const echoes = Array.from(echoesMap.entries())
+    return Array.from(echoesMap.entries())
         .sort((a, b) => b[0] - a[0])
-        .map(([year, vids]) => ({ year, videos: getTopNMostViewedVideos(vids) }));
+        .map(([year, vids]) => ({ year, videos: getTopNMostViewedVideos(vids) }))
+        .filter((item) => item.videos.length > 0);
+};
 
-    smartPlaylistData.echoes = echoes;
+const getEchoesMediaCount = (mediaList) => mediaList.reduce((count, item) => count + item.videos.length, 0);
 
-    return echoes;
+const isPastYearEcho = (videoYear, currentYear) => videoYear < currentYear;
+
+const isSameWeekEcho = (birthDate, videoYear, currentDate) => {
+    const currentYear = currentDate.getFullYear();
+    const currentWeekNumber = getWeekNumber(currentDate);
+
+    return isPastYearEcho(videoYear, currentYear) && getWeekNumber(birthDate) === currentWeekNumber;
+};
+
+const isSameMonthEcho = (birthDate, videoYear, currentDate) => {
+    const currentYear = currentDate.getFullYear();
+    const currentMonth = currentDate.getMonth();
+
+    return isPastYearEcho(videoYear, currentYear) && birthDate.getMonth() === currentMonth;
+};
+
+// this scans videos from previous years matching the current week, falling back to the current month
+const populateEchoes = (videos = []) => {
+    if (videos.length === 0) {
+        smartPlaylistData.echoes = null;
+        return null;
+    }
+
+    const currentDate = new Date();
+    performance.mark('task-start');
+    const weekMediaList = getEchoesMediaList(videos, (birthDate, videoYear) => isSameWeekEcho(birthDate, videoYear, currentDate));
+    performance.mark('task-end');
+    performance.measure('Custom Task', 'task-start', 'task-end');
+
+    const echoes =
+        getEchoesMediaCount(weekMediaList) >= 5
+            ? { period: 'This Week', mediaList: weekMediaList }
+            : {
+                  period: 'This Month',
+                  mediaList: getEchoesMediaList(videos, (birthDate, videoYear) => isSameMonthEcho(birthDate, videoYear, currentDate)),
+              };
+
+    smartPlaylistData.echoes = echoes.mediaList.length > 0 ? echoes : null;
+
+    return smartPlaylistData.echoes;
 };
 
 const onVideoDelete = ({ videoId }) => {
@@ -231,9 +257,11 @@ const initSmartPlaylistsService = () => {
     smartPlaylistData = { ...defaultSmartPlaylistData, ...persisted };
 
     serviceEventBus.subscribe(interServiceEvents.IMPORT_FILE_SUCCESS, (data) => {
-        if (data.completedMediaStats) {
-            updateNewlyAddedVideos([data.completedMediaStats]);
+        if (!data.completedMediaStats || data.completedMediaStats.watchFolderId) {
+            return;
         }
+
+        updateNewlyAddedVideos([data.completedMediaStats]);
     });
     serviceEventBus.subscribe(interServiceEvents.REFRESH_VIDEO_LIBRARY, (videosArr) => {
         // updateRecentlyAddedVideos(videosArr);

@@ -3,7 +3,7 @@ import VideoDetailsPanel from '../media-details-panels/VideoDetailsPanel';
 import style from './CollectionDetails.css';
 import Header from '../../../components/core-components/header/Header';
 import IconButton from '../../../components/core-components/icon-button/IconButton';
-import VideoFilesList from '../../../components/video-files-list/VideoFilesList';
+import MediaFilesList from '../../../components/media-files-list/MediaFilesList';
 import useCollectionDetailsAction from './useCollectionDetailsAction';
 import SortingSelector from '__components/core-components/sorting-selector/SortingSelector';
 import {
@@ -22,6 +22,7 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
     const [pressEnterCount, setPressEnterPreview] = useState(0);
     const {
         currentMediaDetails,
+        searchSelectedItem,
         mediaList,
         viewType,
         changeViewType,
@@ -35,7 +36,6 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
         onAnyAudioDetailsChange,
         isRefreshInProgress,
         // bulk mode
-        bulkSelectedIds,
         setBulkSelectedIds,
         isBulkMode,
         bulkSelectedItems,
@@ -48,8 +48,8 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
 
     return (
         <div className={collectionDetailsClass}>
-            <div className={style.videoListWrapper}>
-                <div className={style.videoListAppHeader}>
+            <div className={style.mediaListWrapper}>
+                <div className={style.mediaListAppHeader}>
                     <HeaderControlBar variant="small">
                         <HeaderControlBarLeft>
                             <Header type={'panelTitle'}>
@@ -102,15 +102,16 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
                     </HeaderControlBar>
                 </div>
                 {mediaList.list[0] && (
-                    <VideoFilesList
+                    <MediaFilesList
                         list={mediaList.list}
                         listName={mediaList.listName}
                         view={viewType}
                         onListItemEnterPress={(id) => setPressEnterPreview(pressEnterCount + 1)}
-                        onListItemClick={(videoDetails) => onMediaFileSelection(videoDetails)}
+                        onListItemClick={(mediaDetails) => onMediaFileSelection(mediaDetails)}
                         onMediaDelete={(mediaId) => onMediaDelete(null, mediaId)}
                         isExternal={selectedCollection.isExternal}
-                        preSelectedItem={currentMediaDetails}
+                        selectedItem={searchSelectedItem ? null : currentMediaDetails}
+                        searchSelectedItem={searchSelectedItem}
                         onBulkSelectionChange={(ids) => setBulkSelectedIds(ids)}
                     />
                 )}
@@ -120,8 +121,7 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
                         {selectedCollection.label !== 'Default collection' && !selectedCollection.isExternal && (
                             <div className="textCenter genericMessageBox">
                                 <p className="genericMessage">
-                                    This collection does not contain any video. You may import some of the videos or move other videos to
-                                    this collection.
+                                    This collection does not contain any media. You may import media or move other media to this collection.
                                 </p>
                                 <div>
                                     <p className="genericMessage">If you wish to delete this collection click the button below. </p>
@@ -137,7 +137,7 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
                                 <div className="textCenter">
                                     <p className="genericMessage">
                                         This a system generated collection.
-                                        <br /> You may import some of the videos or move other videos to this collection.
+                                        <br /> You may import media or move other media to this collection.
                                     </p>
                                 </div>
                             </div>
@@ -146,7 +146,7 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
                             <div className="textCenter genericMessageBox">
                                 <div className="textCenter">
                                     <p className="genericMessage">
-                                        There are no videos in this collection.
+                                        There is no media in this collection.
                                         <br />
                                         You may remove this watch folder by going to settings/general section.
                                     </p>
@@ -157,7 +157,7 @@ const CollectionDetails = ({ selectedCollection = null, selectedVideoId = null }
                 )}
             </div>
             {mediaList.list[0] && currentMediaDetails && (
-                <ResizableSidePanel direction="left" maxWidth={650} minWidth={400} initialWidth={400} panelId={'videoDetailsPanel'}>
+                <ResizableSidePanel direction="left" maxWidth={650} minWidth={420} initialWidth={420} panelId={'videoDetailsPanel'}>
                     {!isBulkMode && currentMediaDetails.mediaType === mediaTypes.VIDEO && (
                         <VideoDetailsPanel
                             videoDetailsObj={currentMediaDetails}

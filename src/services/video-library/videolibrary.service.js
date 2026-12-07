@@ -12,6 +12,7 @@ const {
     updateNsfwStatus,
     checkForDuplicate,
     updateVideoCategory,
+    updateVideoContentCreationTime,
 } = require('./videoLibrary');
 const { getHiddenCollectionIds } = require('../collections/collections');
 const { getThumbnailsDir, getPreviewDir } = require('../servicePathConfig');
@@ -22,7 +23,7 @@ const serviceEventBus = require('../service-utils/serviceEventBus');
 const interServiceEvents = require('../../events/interServiceEvents');
 
 const { respondSuccess, respondError, respondFailure } = require('../service-utils/sendToUI');
-const { updateSource, deleteVideo } = require('./videoLibraryDbService');
+const { updateSource, deleteVideo, getAllVideoShortInfoFromDb } = require('./videoLibraryDbService');
 const mediaTypes = require('../../constants/mediaTypes');
 const faceExtractionStatus = require('../../constants/faceExtractionStatus');
 const indexingEvents = require('../../events/indexingEvents');
@@ -69,21 +70,18 @@ const _getBasicVideoDetailsById = (videoId) => {
     return null;
 };
 
-const _getVideoShortInfoById = (videoId) => {
-    const videoDetails = getVideoDetailsById(videoId);
+const _getAllVideoShortInfo = () => {
+    const videoDetailsList = getAllVideoShortInfoFromDb();
+    const hiddenCollections = getHiddenCollectionIds();
 
-    if (!videoDetails) {
-        console.error('null data is persisting, clean call please', videoId);
-        return null;
-    }
-
-    return {
+    return videoDetailsList.map((videoDetails) => ({
         mediaId: videoDetails.id,
         mediaType: mediaTypes.VIDEO,
-        thumbnailURL: path.join(getThumbnailsDir(), `${videoId}.jpg`),
+        thumbnailURL: path.join(getThumbnailsDir(), `${videoDetails.id}.jpg`),
         birthtimeMs: videoDetails.birthtimeMs,
         isNsfw: videoDetails.is_nsfw,
-    };
+        isHidden: hiddenCollections.has(videoDetails.collection_id),
+    }));
 };
 
 const _getFullVideoDetailsById = (videoId) => {
@@ -211,11 +209,26 @@ const updateVideoCategoryService = (videoId, categoryId) => {
     }
 };
 
+const updateVideoContentCreationTimeService = async (videoId, updatedTimeStamp) => {
+    try {
+        const result = await updateVideoContentCreationTime(videoId, updatedTimeStamp);
+
+        serviceEventBus.publish(interServiceEvents.INDEX_DATA_CHANGED, {
+            change: indexingEvents.VIDEO_COLLECTION_CHANGE,
+            videoId,
+        });
+
+        return respondSuccess('Video content creation time updated successfully', result);
+    } catch (error) {
+        return respondError(`system error while updating content creation time. ${error.message}`);
+    }
+};
+
 module.exports = {
     initVideoLibraryService,
     getFullVideoDetailsById: _getFullVideoDetailsById,
     getBasicVideoDetailsById: _getBasicVideoDetailsById,
-    getVideoShortInfoById: _getVideoShortInfoById,
+    getAllVideoShortInfo: _getAllVideoShortInfo,
     removeVideoFromLibrary,
     removeVideoFromLibraryService,
     updateVideoTitleService,
@@ -226,4 +239,5 @@ module.exports = {
     checkForDuplicate,
     updateVideoSourceService,
     updateVideoCategoryService,
+    updateVideoContentCreationTimeService,
 };

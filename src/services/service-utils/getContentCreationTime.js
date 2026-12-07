@@ -1,5 +1,6 @@
 const mediaTypes = require('../../constants/mediaTypes');
 const exifr = require('exifr');
+const path = require('path');
 
 const { runCmdCapture } = require('./process');
 const { getFfprobePath } = require('./binaryPaths');
@@ -13,7 +14,30 @@ const toUnixTimestamp = (value) => {
     return Number.isNaN(timestamp) ? null : Math.floor(timestamp);
 };
 
-const getVideoCreationTime = async (filePath) => {
+const toImageContentTimestamp = (value) => {
+    if (!value) return null;
+
+    if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) return null;
+
+        return Date.UTC(
+            value.getFullYear(),
+            value.getMonth(),
+            value.getDate(),
+            value.getHours(),
+            value.getMinutes(),
+            value.getSeconds(),
+        );
+    }
+
+    const match = String(value).match(/^(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+    if (!match) return null;
+
+    const [, year, month, day, hour, minute, second] = match.map(Number);
+    return Date.UTC(year, month - 1, day, hour, minute, second);
+};
+
+const getFfmpegMediaCreationTime = async (filePath) => {
     const ffprobePath = getFfprobePath();
 
     try {
@@ -33,15 +57,22 @@ const getVideoCreationTime = async (filePath) => {
     }
 };
 
-const getContentCreationTime = async (path, mediaType) => {
+const getContentCreationTime = async (mediaPath, mediaType) => {
     if (mediaType === mediaTypes.IMAGE) {
-        const exif = await exifr.parse(path, ['DateTimeOriginal']);
-
-        return toUnixTimestamp(exif?.DateTimeOriginal);
+        const fileExtension = path.extname(mediaPath).toLowerCase();
+        if (['.jpg', '.jpeg', '.png'].includes(fileExtension)) {
+            try {
+                const exif = await exifr.parse(mediaPath, ['DateTimeOriginal']);
+                return toImageContentTimestamp(exif?.DateTimeOriginal);
+            } catch (err) {
+                // supress this error, we dont need it.
+            }
+        }
+        return null;
     }
 
-    if (mediaType === mediaTypes.VIDEO) {
-        return getVideoCreationTime(path);
+    if (mediaType === mediaTypes.VIDEO || mediaType === mediaTypes.AUDIO) {
+        return getFfmpegMediaCreationTime(mediaPath);
     }
 
     return null;

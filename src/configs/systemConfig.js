@@ -1,3 +1,5 @@
+const escapeRegExp = (value = '') => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const systemConfig = {
     WATCH_FOLDERS_DB_DIR: 'watch-folders',
     SUPPORTED_VIDEO_EXTENSIONS: /\.(mp4|mkv|mov)$/i,
@@ -7,6 +9,7 @@ const systemConfig = {
     SUPPORTED_AUDIO_EXTENSIONS: /\.(mp3|aac|wav|flac|ogg)$/i,
     SUPPORTED_AUDIO_FORMATS: /^(mp3|aac|wav|flac|ogg)$/i,
     SUPPORTED_MEDIA_EXTENSIONS: /\.(mp4|mkv|mov|jpg|jpeg|png|webp|mp3|aac|wav|flac|ogg)$/i,
+    KNOWN_MEDIA_EXTENSIONS: /\.(mp4|mkv|mov|jpg|jpeg|png|webp|mp3|aac|wav|flac|ogg|avi|webm|m4v|wmv|flv|3gp|bmp|gif|tiff|heic|m4a|wma|aiff)$/i,
 
     DEFAULT_COLLECTION_NAME: 'Default collection',
     DEFAULT_COLLECTION_YEAR: 10000,
@@ -18,7 +21,24 @@ const systemConfig = {
     THUMBNAILS_DIR: '_th_',
     FACES_DIR: '._fc_',
     TRASHBIN_DIR: 'melvec_trash',
-    SYSTEM_DIRECTORY_LIST_REGEX: /._fc_|._v_|_lib_|_th_|._pvw_|melvec_trash|.DS_Store/i,
+    IGNORED_DIR: '_melvec_ignored_',
+    CONVERTED_IMPORTED_DIR: '_melvec_converted_imported_',
 };
+
+systemConfig.SYSTEM_DIRECTORIES = [
+    systemConfig.PRIVATE_DIR,
+    systemConfig.LIBRARY_DIR,
+    systemConfig.PREVIEW_DIR,
+    systemConfig.THUMBNAILS_DIR,
+    systemConfig.FACES_DIR,
+    systemConfig.TRASHBIN_DIR,
+    systemConfig.IGNORED_DIR,
+    systemConfig.CONVERTED_IMPORTED_DIR,
+];
+
+systemConfig.SYSTEM_DIRECTORY_LIST_REGEX = new RegExp(
+    [...systemConfig.SYSTEM_DIRECTORIES, '.DS_Store'].map(escapeRegExp).join('|'),
+    'i',
+);
 
 module.exports = systemConfig;

@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import Collections from '../collections/Collections';
 
 import UserPlaylist from './UserPlaylist';
+import PlaylistCollectionList from '__components/collections/PlaylistCollectionList';
 
 const smartPlaylist = [
     {
         id: 'newlyAdded',
-        label: 'Newly added',
+        label: 'Newly Added',
     },
     {
         id: 'topRated',
@@ -18,15 +18,15 @@ const smartPlaylist = [
     },
     {
         id: 'recentlyPlayed',
-        label: 'Recently played',
+        label: 'Recently Played',
     },
     {
         id: 'leastPlayed',
-        label: 'Least played',
+        label: 'Least Played',
     },
     {
         id: 'mostSearched',
-        label: 'Most searched',
+        label: 'Most Searched',
     },
 ];
 
@@ -53,13 +53,13 @@ const PlaylistCollection = ({ onPlaylistCollectionSelect = null, selectedPlaylis
             setTopTagsList(tagsArr);
         });
 
-        window.api.getEchoesSmartList().then((echoes) => {
-            if (echoes[0]) {
+        window.api.getEchoesSmartList().then((response) => {
+            if (response?.data?.mediaList.length > 0) {
                 setSmartPlaylistsList([
                     ...smartPlaylist,
                     {
                         id: 'echoes',
-                        label: 'Echoes',
+                        label: `Echoes of ${response.data.period}`,
                     },
                 ]);
             }
@@ -74,7 +74,7 @@ const PlaylistCollection = ({ onPlaylistCollectionSelect = null, selectedPlaylis
 
     return (
         <>
-            <Collections
+            <PlaylistCollectionList
                 collection={smartPlaylistsList}
                 collectionType="play"
                 collectionsName={'smartPlaylist'}
@@ -84,7 +84,7 @@ const PlaylistCollection = ({ onPlaylistCollectionSelect = null, selectedPlaylis
             />
             <UserPlaylist selectedItemId={selectedItemId} onCollectionItemClick={onCollectionItemClick}></UserPlaylist>
             {topTagsList.length > 0 && (
-                <Collections
+                <PlaylistCollectionList
                     collection={topTagsList}
                     collectionType="play"
                     collectionsName={'tagsPlaylist'}
