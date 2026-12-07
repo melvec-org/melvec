@@ -6,23 +6,8 @@ const serviceEventBus = require('../service-utils/serviceEventBus');
 const interServiceEvents = require('../../events/interServiceEvents');
 
 const mediaTypes = require('../../constants/mediaTypes');
-const { generateImageThumbnail } = require('../service-utils/generateImageThumbnail');
-/*
- * @param videoList
- * @returns {Promise<[]>}
- */
-const getThumbnailIntegrityStatus = async (videoList = []) => {
-    const failedItems = [];
-    for (let i = 0; i < videoList.length; i++) {
-        const thumbnailPath = videoList[i].thumbnail;
-        const doesFileExist = await doesFileExistAsync(thumbnailPath);
-        if (!doesFileExist) {
-            failedItems.push(videoList[i]);
-        }
-    }
-
-    return Promise.resolve(failedItems);
-};
+const { generateImageThumbnail } = require('./generateImageThumbnail');
+const { generateVideoThumbnail } = require('./generateVideoThumbnail');
 
 const saveThumbnail = async (videoId, imgBase64Data) => {
     const buf = Buffer.from(imgBase64Data, 'base64');
@@ -92,9 +77,9 @@ const createThumbnailAndSave = async (mediaType, mediaId, mediaPath, isExternal)
         }
     } else if (mediaType === mediaTypes.VIDEO) {
         const finalThumbnailPath = await generateVideoThumbnail({
-            videoPath: operationData?.fullPath,
+            videoPath: mediaPath,
             thumbnailFolder: getThumbnailsDir(),
-            videoId: operationData.newMediaStats?.id,
+            videoId: mediaId,
         });
 
         if (finalThumbnailPath) return finalThumbnailPath;
@@ -116,7 +101,6 @@ const initThumbnailService = () => {
 
 module.exports = {
     initThumbnailService,
-    getThumbnailIntegrityStatus,
     saveThumbnail,
     deleteThumbnail,
     createThumbnailAndSave,

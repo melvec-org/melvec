@@ -7,7 +7,7 @@ const path = require('path');
 
 const validateFilename = require('../service-utils/validateFileName');
 const { getFileYear, getPreferredMediaTimestamp } = require('../service-utils/timeUtils');
-const { getLibraryRootPath, getLibDir, getNonImportedLibraryDb, getThumbnailsDir } = require('../servicePathConfig');
+const { getLibraryRootPath, getLibDir, getNonImportedLibraryDb } = require('../servicePathConfig');
 const { getDirectories, removeEmptyDirectories, writeJSONFile, doesFileExist, removeFile } = require('../service-utils/fileUtils');
 const { checkForDuplicate, getVideoDetailsById } = require('../video-library/videoLibrary');
 const { checkForDuplicateImage } = require('../image-library/imageLibraryDbService');
@@ -24,14 +24,15 @@ const { createCollectionName, trimCollectionNameWithSameYear } = require('../ser
 const mainThreadEvents = require('../../events/mainThreadEvents');
 const { emitToUI } = require('../service-utils/sendToUI');
 const { getVideoDuration } = require('../service-utils/getVideoDuration');
-const { generateVideoThumbnail } = require('../service-utils/generateVideoThumbnail');
-const { generateImageThumbnail } = require('../service-utils/generateImageThumbnail');
+const { createThumbnailAndSave } = require('../thumbnail/thumbnail');
+const { mediaProcessingStatus, upsertMediaProcessingStatus } = require('../media-processing/mediaProcessingDbService');
 const { getContentCreationTime } = require('../service-utils/getContentCreationTime');
 
 const mediaTypes = require('../../constants/mediaTypes');
 const responseStatus = require('../../constants/responseStatus');
 const { importErrorTypes } = require('../../constants/libraryManagement');
 const { extractGPSData } = require('../service-utils/extractGPSData');
+const { MAX_INLINE_THUMBNAIL_IMPORT_COUNT } = require('../../configs/appConfig');
 
 /**
  * Small per-file yield to keep the event loop responsive during bulk imports.
@@ -651,25 +652,36 @@ const importMedia = async (mediaList, libraryPath = '', options = {}) => {
             attemptedMediaCount++;
 
             if (operationData.status === responseStatus.SUCCESS) {
-                if (operationData.mediaType === mediaTypes.VIDEO) {
+                if (mediaList.length < MAX_INLINE_THUMBNAIL_IMPORT_COUNT) {
                     try {
-                        await generateVideoThumbnail({
-                            videoPath: operationData?.fullPath,
-                            thumbnailFolder: getThumbnailsDir(),
-                            videoId: operationData.newMediaStats?.id,
-                        });
-                    } catch (e) {}
+                        const thumbnailPath = await createThumbnailAndSave(
+                            operationData.mediaType,
+                            operationData.newMediaStats?.id,
+                            operationData?.fullPath,
+                        );
+
+                        if (thumbnailPath) {
+                            upsertMediaProcessingStatus(
+                                operationData.newMediaStats?.id,
+                                operationData.mediaType,
+                                mediaProcessingStatus.DONE,
+                            );
+                        }
+                    } catch (e) {
+                        upsertMediaProcessingStatus(
+                            operationData.newMediaStats?.id,
+                            operationData.mediaType,
+                            mediaProcessingStatus.FAILED,
+                        );
+                    }
+                } else {
+                    upsertMediaProcessingStatus(
+                        operationData.newMediaStats?.id,
+                        operationData.mediaType,
+                        mediaProcessingStatus.PENDING,
+                    );
                 }
 
-                if (operationData.mediaType === mediaTypes.IMAGE) {
-                    try {
-                        await generateImageThumbnail({
-                            imagePath: operationData?.fullPath,
-                            thumbnailFolder: getThumbnailsDir(),
-                            imageId: operationData.newMediaStats?.id,
-                        });
-                    } catch (e) {}
-                }
                 let gpsData = await extractGPSData(operationData?.fullPath, operationData.mediaType);
 
                 if (gpsData) {

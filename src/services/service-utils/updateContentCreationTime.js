@@ -1,8 +1,9 @@
+const crypto = require('crypto');
 const fs = require('fs').promises;
 const path = require('path');
 
 const mediaTypes = require('../../constants/mediaTypes');
-const { getExiv2Path, getFfmpegPath } = require('./binaryPaths');
+const { getAiBinaryPath, getFfmpegPath } = require('./binaryPaths');
 const { getContentCreationTime } = require('./getContentCreationTime');
 const { runCmdCapture } = require('./process');
 
@@ -45,6 +46,34 @@ const normalizeTimestampToDate = (updatedTimeStamp) => {
     return new Date(updatedTimeStamp);
 };
 
+const MELVEC_EXIF_FILESYSTEM_FALLBACK_CODES = new Set([
+    'EXIF_NOT_FOUND',
+    'CONTENT_CREATION_DATE_NOT_FOUND',
+    'EXIF_REWRITE_REQUIRED',
+]);
+
+const parseMelvecExifResponse = (result, operation) => {
+    const stdout = result?.stdout || '';
+    const exitCode = result?.code;
+    let response;
+
+    try {
+        response = JSON.parse(stdout || '{}');
+    } catch (_) {
+        const exitDetails = exitCode === undefined ? '' : ` Exit code: ${exitCode}.`;
+        throw new Error(`melvec-exif returned invalid JSON while running ${operation}.${exitDetails} Output: ${stdout || '<empty>'}`);
+    }
+
+    if (exitCode !== 0 && response.status === 'success') {
+        throw new Error(`melvec-exif exited with code ${exitCode} while reporting success during ${operation}`);
+    }
+
+    return response;
+};
+
+const shouldFallbackToFilesystemForMelvecExifResponse = (response) =>
+    MELVEC_EXIF_FILESYSTEM_FALLBACK_CODES.has(response?.data?.error?.code);
+
 /**
  * Updates ffmpeg-readable media container `creation_time` metadata.
  *
@@ -69,8 +98,9 @@ const updateFfmpegContentCreationTime = async (mediaType, filePath, updatedTimeS
     const ffmpegPath = getFfmpegPath();
     const creationTime = updatedDate.toISOString();
     const parsedPath = path.parse(filePath);
-    const tempPath = path.join(parsedPath.dir, `${parsedPath.name}.creation-time-${Date.now()}${parsedPath.ext}`);
-    const backupPath = path.join(parsedPath.dir, `${parsedPath.name}.creation-time-backup-${Date.now()}${parsedPath.ext}`);
+    const operationId = crypto.randomUUID();
+    const tempPath = path.join(parsedPath.dir, `${parsedPath.name}.creation-time-${operationId}${parsedPath.ext}`);
+    const backupPath = path.join(parsedPath.dir, `${parsedPath.name}.creation-time-backup-${operationId}${parsedPath.ext}`);
 
     try {
         await runCmdCapture(ffmpegPath, [
@@ -93,9 +123,7 @@ const updateFfmpegContentCreationTime = async (mediaType, filePath, updatedTimeS
             throw new Error(`Failed to verify updated ${mediaType} creation_time for: ${filePath}`);
         }
 
-        await fs.rename(filePath, backupPath);
-        await fs.rename(tempPath, filePath);
-        await fs.unlink(backupPath);
+        await replaceOriginalWithTempFile(filePath, tempPath, backupPath);
 
         return {
             status: 'success',
@@ -103,19 +131,7 @@ const updateFfmpegContentCreationTime = async (mediaType, filePath, updatedTimeS
             creationTime,
         };
     } catch (error) {
-        try {
-            await fs.access(backupPath);
-            await fs.rename(backupPath, filePath);
-        } catch (_) {
-            // No backup to restore, or restore is not possible.
-        }
-
-        try {
-            await fs.unlink(tempPath);
-        } catch (_) {
-            // Temp file may not exist if ffmpeg failed early.
-        }
-
+        await restoreOriginalAfterFailure(filePath, tempPath, backupPath);
         throw error;
     }
 };
@@ -196,19 +212,19 @@ const restoreOriginalAfterFailure = async (filePath, tempPath, backupPath) => {
 };
 
 /**
- * Updates JPEG EXIF content creation timestamps using an external Exiv2 binary.
+ * Updates image content creation timestamps using the bundled native `melvec-exif` binary.
  *
- * Only `.jpg` and `.jpeg` files are written through Exiv2. Other image formats
- * fall back to filesystem timestamps. If Exiv2 is not available, this also falls
- * back to filesystem timestamps. The external binary path is resolved by
- * `getExiv2Path()`.
+ * JPEG files are written through EXIF APP1 metadata and PNG files are written through
+ * PNG `eXIf` chunks. The original file is never passed directly to `melvec-exif`:
+ * this function copies it to a temporary sibling file, updates and verifies the temp
+ * file, then swaps it into the original path.
  *
  * @param {string} filePath - Absolute path to the image file.
  * @param {Date|string|number} updatedTimeStamp - New image content creation time.
  * @returns {Promise<{status: string, path: string, creationTime: string, updateMethod: string}>} Update result.
- * @throws {Error} If Exiv2 runs but fails, verification fails, or filesystem replacement fails.
+ * @throws {Error} If melvec-exif runs but fails, verification fails, or filesystem replacement fails.
  */
-const updateImageContentCreationTimeWithExiv2 = async (filePath, updatedTimeStamp) => {
+const updateImageContentCreationTimeWithMelvecExif = async (filePath, updatedTimeStamp) => {
     const updatedDate = normalizeTimestampToDate(updatedTimeStamp);
 
     if (Number.isNaN(updatedDate.getTime())) {
@@ -216,27 +232,65 @@ const updateImageContentCreationTimeWithExiv2 = async (filePath, updatedTimeStam
     }
 
     const fileExtension = path.extname(filePath).toLowerCase();
-    if (!['.jpg', '.jpeg'].includes(fileExtension)) {
+    if (!['.jpg', '.jpeg', '.png'].includes(fileExtension)) {
         return updateFileTimestamp(filePath, updatedTimeStamp);
     }
 
     const parsedPath = path.parse(filePath);
-    const tempPath = path.join(parsedPath.dir, `${parsedPath.name}.creation-time-${Date.now()}${parsedPath.ext}`);
-    const backupPath = path.join(parsedPath.dir, `${parsedPath.name}.creation-time-backup-${Date.now()}${parsedPath.ext}`);
+    const operationId = crypto.randomUUID();
+    const tempPath = path.join(parsedPath.dir, `${parsedPath.name}.creation-time-${operationId}${parsedPath.ext}`);
+    const backupPath = path.join(parsedPath.dir, `${parsedPath.name}.creation-time-backup-${operationId}${parsedPath.ext}`);
     const exifDate = formatExifDate(updatedDate);
+    const melvecExifPath = getAiBinaryPath('melvec-exif');
 
     try {
         await fs.copyFile(filePath, tempPath);
 
-        await runCmdCapture(getExiv2Path(), [
-            '-M',
-            `set Exif.Image.DateTime ${exifDate}`,
-            '-M',
-            `set Exif.Photo.DateTimeOriginal ${exifDate}`,
-            '-M',
-            `set Exif.Photo.DateTimeDigitized ${exifDate}`,
-            tempPath,
-        ]);
+        const writeResult = await runCmdCapture(
+            melvecExifPath,
+            [
+                'write',
+                '--file',
+                tempPath,
+                '--key',
+                'content-creation-date',
+                '--value',
+                exifDate,
+            ],
+            { rejectOnNonZero: false },
+        );
+
+        const writeResponse = parseMelvecExifResponse(writeResult, 'write');
+        if (writeResponse.status !== 'success') {
+            if (shouldFallbackToFilesystemForMelvecExifResponse(writeResponse)) {
+                try {
+                    await fs.unlink(tempPath);
+                } catch (_) {
+                    // Temp file may not exist if melvec-exif failed before using it.
+                }
+
+                return updateFileTimestamp(filePath, updatedTimeStamp);
+            }
+
+            const message = writeResponse?.data?.error?.message || 'melvec-exif returned failure while writing image metadata';
+            throw new Error(message);
+        }
+
+        const readResult = await runCmdCapture(
+            melvecExifPath,
+            [
+                'read',
+                '--file',
+                tempPath,
+                '--key',
+                'content-creation-date',
+            ],
+            { rejectOnNonZero: false },
+        );
+        const readResponse = parseMelvecExifResponse(readResult, 'read');
+        if (readResponse.status !== 'success' || readResponse?.data?.value !== exifDate) {
+            throw new Error(`Failed to verify updated image content creation date for: ${filePath}`);
+        }
 
         const probedCreationTime = await getContentCreationTime(tempPath, mediaTypes.IMAGE);
         if (!probedCreationTime || Math.abs(probedCreationTime - updatedDate.getTime()) > 1000) {
@@ -249,7 +303,7 @@ const updateImageContentCreationTimeWithExiv2 = async (filePath, updatedTimeStam
             status: 'success',
             path: filePath,
             creationTime: updatedDate.toISOString(),
-            updateMethod: 'exiv2',
+            updateMethod: 'melvec-exif',
         };
     } catch (error) {
         await restoreOriginalAfterFailure(filePath, tempPath, backupPath);
@@ -265,22 +319,24 @@ const updateImageContentCreationTimeWithExiv2 = async (filePath, updatedTimeStam
 /**
  * Updates image content creation time.
  *
- * By default this attempts JPEG EXIF updates through Exiv2 and falls back to
- * filesystem timestamps when Exiv2 is unavailable or the image is not JPEG.
- * Pass `{ useExiv2: false }` to skip Exiv2 and update filesystem timestamps only.
+ * By default this attempts JPEG/PNG metadata updates through `melvec-exif` and
+ * falls back to filesystem timestamps when the native binary is unavailable or
+ * the image format is unsupported.
+ * Pass `{ useMelvecExif: false }` to skip embedded metadata writing and update
+ * filesystem timestamps only.
  *
  * @param {string} filePath - Absolute path to the image file.
  * @param {Date|string|number} updatedTimeStamp - New content creation time.
  * @param {Object} [options]
- * @param {boolean} [options.useExiv2=true] - Whether to attempt Exiv2 EXIF writing.
+ * @param {boolean} [options.useMelvecExif=true] - Whether to attempt melvec-exif metadata writing.
  * @returns {Promise<{status: string, path: string, creationTime: string, updateMethod: string}>} Update result.
  */
-const updateImageContentCreationTime = (filePath, updatedTimeStamp, { useExiv2 = true } = {}) => {
-    if (!useExiv2) {
+const updateImageContentCreationTime = (filePath, updatedTimeStamp, { useMelvecExif = true } = {}) => {
+    if (!useMelvecExif) {
         return updateFileTimestamp(filePath, updatedTimeStamp);
     }
 
-    return updateImageContentCreationTimeWithExiv2(filePath, updatedTimeStamp);
+    return updateImageContentCreationTimeWithMelvecExif(filePath, updatedTimeStamp);
 };
 
 /**
@@ -315,7 +371,8 @@ const updateAudioContentCreationTime = (filePath, updatedTimeStamp) => {
  * Updates content creation time for supported media types.
  *
  * Routing behavior:
- * - Images: JPEG EXIF through Exiv2 when available, otherwise filesystem timestamp.
+ * - Images: JPEG/PNG embedded metadata through `melvec-exif` when available;
+ *   unsupported image formats or missing native binary fall back to filesystem timestamps.
  * - Videos: ffmpeg `creation_time` container metadata.
  * - Audio: ffmpeg metadata except MP3, which uses filesystem timestamp.
  *

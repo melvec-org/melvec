@@ -74,10 +74,6 @@ function getFfprobePath() {
     return ffprobeStatic?.path || 'ffprobe';
 }
 
-function getExiv2Path() {
-    return process.env.MELVEC_EXIV2_PATH || 'exiv2';
-}
-
 function getWhisperCliPath() {
     const exeName = process.platform === 'win32' ? 'whisper-cli.exe' : 'whisper-cli';
     const platformDir = process.platform === 'darwin' ? 'mac' : process.platform;
@@ -134,7 +130,6 @@ module.exports = {
     getBundledBinPath,
     getFfmpegPath,
     getFfprobePath,
-    getExiv2Path,
     getWhisperCliPath,
     getAiBinaryPath,
     getBundledModelPath,

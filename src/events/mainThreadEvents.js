@@ -37,6 +37,9 @@ const mainThreadEvents = {
     ON_VIDEO_DESCRIPTION_GENERATED: 'mainThreadEvents/onVideoDescriptionGenerated',
     ON_IMAGE_DESCRIPTION_GENERATED: 'mainThreadEvents/onImageDescriptionGenerated',
     ON_AUDIO_DESCRIPTION_GENERATED: 'mainThreadEvents/onAudioDescriptionGenerated',
+
+    // batch process
+    ON_BATCH_THUMBNAIL_PROCESS: 'mainThreadEvents/onBatchThumbnailProcess',
 };
 
 module.exports = mainThreadEvents;

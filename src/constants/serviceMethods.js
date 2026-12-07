@@ -94,6 +94,7 @@ const serviceMethods = {
 
     // ========= IMAGES  =======
     IMAGE_GET_FULL_DETAILS: 'getFullImageDetails',
+    IMAGE_ROTATE: 'rotateImage',
 
     // ========== IMAGE METADATA =========
     IMAGE_META_DATA_SET_DESCRIPTION: 'setImageMetaDescription',

@@ -8,7 +8,7 @@ import Settings from './views/settings/Settings';
 import Dashboard from './views/dashboard/Dashboard';
 
 import { ApplicationContext, applicationViewStates, useApplicationContext } from '__contexts/app.context';
-import AppNotificationProvider, { showGlobalError } from '__contexts/AppNotificationContext';
+import AppNotificationProvider, { showGlobalError, showGlobalNotification } from '__contexts/AppNotificationContext';
 import applicationEvents from '__events/applicationEvents';
 import Player from './views/player/Player';
 import mainThreadEvents from '__events/mainThreadEvents';
@@ -20,6 +20,7 @@ import applicationMenuEvents from '__events/applicationMenuEvents';
 import AllCollections from './views/all-collections/AllCollections';
 import ipcChannels from '__constants/ipcChannels';
 import Timeline from './views/timeline/Timeline';
+import BackgroundProcess from '__components/background-process/BackgroundProcess';
 
 const getCurrentView = (stateContext) => {
     switch (stateContext.currentApplicationView) {
@@ -120,6 +121,7 @@ const App = () => {
     const [applicationState, setInitialApplicationState] = useState(unInitializedApplicationState);
     const [importProgressStatus, setImportProgressStatus] = useState('');
     const [showWelcomeMessage, setShowWelcomeMessage] = useState(false);
+    const [startupRecovery, setStartupRecovery] = useState(null);
 
     /**
      * listen to all incoming events from main thread
@@ -129,6 +131,7 @@ const App = () => {
             switch (message.event) {
                 case mainThreadEvents.ON_LIBRARY_PATH_NOT_FOUND: {
                     setIsApplicationLoading(true);
+                    setStartupRecovery(message.payload || null);
                     setShowWelcomeMessage(true);
                     break;
                 }
@@ -151,6 +154,10 @@ const App = () => {
                                 showGlobalError(
                                     `Some files could not be imported: ${message.payload.importWarning}. Check library settings to manage them.`,
                                 );
+                            }
+
+                            if (message.payload.startupWarning) {
+                                showGlobalNotification(message.payload.startupWarning);
                             }
                         });
                     } else {
@@ -219,12 +226,13 @@ const App = () => {
                         <ApplicationContent />
                         <AppFreezer />
                         <AppStatusMessage />
+                        <BackgroundProcess />
                     </ApplicationContext>
                 </>
             )}
 
             {/* Spalash screens, application freezers */}
-            {showWelcomeMessage && <WelcomeMessage />}
+            {showWelcomeMessage && <WelcomeMessage startupRecovery={startupRecovery} />}
             {shouldShowLoading && <Freezer>Loading Melvec...</Freezer>}
             {shouldShowImportProgress && (
                 <Freezer>

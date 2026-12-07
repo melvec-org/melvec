@@ -1,30 +1,10 @@
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
+const { execFileAsync } = require('./process');
 const { assertValidFilePath } = require('./fileUtils');
 
 const SUPPORTED_SOURCE_EXTENSIONS = new Set(['.bmp', '.heic', '.gif', '.heics', '.jp2', '.pdf', '.pict']);
 const JPG_EXTENSIONS = new Set(['.jpg', '.jpeg']);
-
-/**
- * Executes a native command and resolves with its stdout/stderr output.
- *
- * @param {string} command Command or executable name to run.
- * @param {string[]} [args=[]] Arguments passed to the command.
- * @returns {Promise<{stdout: string, stderr: string}>} Process output when the command exits successfully.
- * @throws {Error} When the command exits with an error.
- */
-const execFileAsync = (command, args = []) =>
-    new Promise((resolve, reject) => {
-        execFile(command, args, (error, stdout, stderr) => {
-            if (error) {
-                reject(new Error(stderr || error.message));
-                return;
-            }
-
-            resolve({ stdout, stderr });
-        });
-    });
 
 /**
  * Formats a JavaScript Date for macOS SetFile's creation-date argument.

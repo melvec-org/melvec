@@ -1,3 +1,4 @@
+const { rotateImage } = require('../service-utils/imageUtils');
 const { respond, respondSuccess, respondError } = require('../service-utils/sendToUI');
 const {
     initImageLibraryService,
@@ -57,6 +58,16 @@ const getFullImageDetailsService = (imageId) => {
     }
 };
 
+const rotateImageService = async (imagePath, degrees = 90) => {
+    try {
+        const rotatedImagePath = await rotateImage(imagePath, degrees);
+
+        return respondSuccess('Image rotated successfully', rotatedImagePath);
+    } catch (error) {
+        return respondError(`system error while rotating image. ${error.message}`);
+    }
+};
+
 const updateImageContentCreationTimeService = async (imageId, updatedTimeStamp) => {
     try {
         const result = await updateImageContentCreationTime(imageId, updatedTimeStamp);
@@ -99,5 +110,6 @@ module.exports = {
     updateImageNsfwStatus,
     updateImageContentCreationTimeService,
     renameImageFileService,
+    rotateImageService,
     resetImagesMetaData,
 };

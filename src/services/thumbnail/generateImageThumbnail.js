@@ -1,22 +1,10 @@
 const path = require('path');
 const fs = require('fs');
-const { execFile } = require('child_process');
-const { runCmd } = require('./process');
-const { getFfmpegPath } = require('./binaryPaths');
+const { execFileAsync, runCmd } = require('../service-utils/process');
+const { getFfmpegPath } = require('../service-utils/binaryPaths');
 
 const THUMBNAIL_WIDTH = 320;
 const THUMBNAIL_HEIGHT = 180;
-
-const execFileAsync = (command, args = []) =>
-    new Promise((resolve, reject) => {
-        execFile(command, args, (error, stdout, stderr) => {
-            if (error) {
-                reject(new Error(stderr || error.message));
-                return;
-            }
-            resolve({ stdout, stderr });
-        });
-    });
 
 const generateImageThumbnailWithSips = async ({ imagePath, thumbnailPath, maxWidth }) => {
     await execFileAsync('sips', ['-s', 'format', 'jpeg', '-Z', String(maxWidth), imagePath, '--out', thumbnailPath]);

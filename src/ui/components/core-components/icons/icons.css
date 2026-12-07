@@ -1,7 +1,7 @@
 .icon {
     width: 24px;
     height: 24px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     & svg {
         width: 24px;

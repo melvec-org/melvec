@@ -65,6 +65,20 @@ const createTables = (db) => {
             );
         `);
     }
+
+    const mediaProcessingStatusTableExists = db
+        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='media_processing_status'")
+        .get();
+
+    if (!mediaProcessingStatusTableExists) {
+        db.exec(`
+            CREATE TABLE media_processing_status (
+                media_id TEXT PRIMARY KEY,
+                media_type TEXT NOT NULL,
+                thumbnail_status INTEGER NOT NULL DEFAULT 0 CHECK (thumbnail_status IN (-1, 0, 1))
+            )
+        `);
+    }
 };
 
 const createIndexes = (db) => {};

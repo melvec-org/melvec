@@ -4,6 +4,10 @@ const appConfig = {
 
     MAX_MEDIA_PER_COLLECTION: 1000,
 
+    // Imports smaller than this generate thumbnails inline so the library shows thumbnails immediately.
+    // Larger imports skip inline thumbnail generation and mark thumbnails as pending for background processing.
+    MAX_INLINE_THUMBNAIL_IMPORT_COUNT: 500,
+
     // TODO Not implemented
     MAX_VIDEOS_PER_TAG: 10000,
     MAX_VIDEOS_PER_PLAYLIST: 1000,
