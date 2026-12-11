@@ -3,22 +3,33 @@ import ipcChannels from '__constants/ipcChannels';
 import mainThreadEvents from '__events/mainThreadEvents';
 import Button from '__components/core-components/button/Button';
 import style from './BackgroundProcess.css';
+import formStyles from '__styles/forms.css';
+import batchProcessStates from '__constants/batchProcessStates';
 
 const activeProcessStatuses = new Set(['processing', 'paused', 'stopping']);
 
 const processDescByEvent = {
     [mainThreadEvents.ON_BATCH_THUMBNAIL_PROCESS]: 'Generating Thumbnails',
-    [mainThreadEvents.ON_BATCH_PREVIEW_PROCESS]: 'Generating video previews',
+    [mainThreadEvents.ON_BATCH_PREVIEW_PROCESS]: 'Generating previews',
     [mainThreadEvents.ON_BATCH_FACE_EXTRACTION_PROCESS]: 'Detection faces',
     [mainThreadEvents.ON_BATCH_DESCRIPTION_PROCESS]: 'Generating descriptions',
     [mainThreadEvents.ON_IMPORT_ERROR_CONVERT_AND_IMPORT_PROCESS]: 'Import error processing',
 };
 
-const getCount = (items = []) => (Array.isArray(items) ? items.length : 0);
+const stopApiMap = {
+    [mainThreadEvents.ON_BATCH_PREVIEW_PROCESS]: window.api.stopBatchVideoPreviewGeneration,
+    [mainThreadEvents.ON_BATCH_THUMBNAIL_PROCESS]: window.api.stopThumbnailsBatchProcessing,
+};
 
 const BackgroundProcess = () => {
     const [processState, setProcessState] = useState(null);
     const [showDetails, setShowDetails] = useState(false);
+
+    const stopCurrentProcess = () => {
+        if (stopApiMap[processState.event]) {
+            stopApiMap[processState.event]();
+        }
+    };
 
     useEffect(() => {
         const eventStreamHandler = (message) => {
@@ -30,13 +41,13 @@ const BackgroundProcess = () => {
 
             setProcessState({
                 ...(message.data || {}),
+                event: message.event,
                 processDesc,
                 event: message.event,
             });
         };
 
         window.api.receive(ipcChannels.EVENT_STREAM, eventStreamHandler);
-
         return () => {
             window.api.stop(ipcChannels.EVENT_STREAM, eventStreamHandler);
         };
@@ -46,48 +57,46 @@ const BackgroundProcess = () => {
         return null;
     }
 
-    const completedCount = getCount(processState.result?.completed);
-    const failedCount = getCount(processState.result?.failed);
-    const cancelledCount = getCount(processState.result?.cancelled);
+    const progressPercentage = Math.ceil(parseFloat((processState.progress?.currentIndex * 100) / processState.progress.totalItems, 10));
 
     return (
         <div className={style.backgroundProcess}>
-            <Button
+            <button
                 onClick={() => setShowDetails(!showDetails)}
-                type="primary"
-                processing={processState.status === 'processing'}
                 title={processState.processDesc}
+                className={style.backgroundProcessIconButton}
             >
-                {' '}
-            </Button>
+                <span className={style.processingIcon}>⚙</span>
+            </button>
 
             {showDetails && (
                 <div className={style.processDetails}>
-                    <div className={style.header}>{processState.processDesc}</div>
+                    <div className={style.statusHeader}>
+                        <div className={style.header}>{processState.processDesc}</div>
+                        <div className={style.statusBadge}>{processState.status}</div>
+                    </div>
+
                     <div className={style.row}>
-                        <span>Status</span>
-                        <strong>{processState.status}</strong>
+                        <progress className={formStyles.progressbar} value={progressPercentage} max="100"></progress> {progressPercentage}%
                     </div>
+
                     <div className={style.row}>
-                        <span>Current task</span>
-                        <strong>{processState.progress?.message || 'Working...'}</strong>
+                        <strong>{processState.progress?.message}</strong>
                     </div>
-                    <div className={style.row}>
-                        <span>Queue</span>
-                        <strong>{processState.progress?.queueSize || 0}</strong>
-                    </div>
-                    {processState.progress?.currentMediaId && (
-                        <div className={style.row}>
-                            <span>Current media</span>
-                            <strong>{processState.progress.currentMediaId}</strong>
-                        </div>
-                    )}
-                    <div className={style.summary}>
-                        <span>Done: {completedCount}</span>
-                        <span>Failed: {failedCount}</span>
-                        <span>Cancelled: {cancelledCount}</span>
-                    </div>
+
                     {processState.error && <div className={style.error}>{processState.error}</div>}
+                    <div className={style.actionControls}>
+                        {processState.pausable && (
+                            <div>
+                                {processState.status === batchProcessStates.PROCESSING && <Button>Pause</Button>}
+                                <Button>Resume</Button>
+                            </div>
+                        )}
+
+                        <div>
+                            <Button onClick={() => stopCurrentProcess()}>Stop</Button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

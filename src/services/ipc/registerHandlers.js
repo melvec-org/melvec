@@ -21,6 +21,7 @@ const { audioLibraryServiceHandlers } = require('./handlers/audioLibrary.handler
 const { audioMetaDataServiceHandlers } = require('./handlers/audioMetaData.handlers');
 const { locationServiceHandlers } = require('./handlers/location.handlers');
 const { subjectsServiceHandlers } = require('./handlers/subjects.handlers');
+const { thumbnailServiceHandlers } = require('./handlers/thumbnails.handlers');
 
 const registerHandlers = () => {
     const handlers = [
@@ -44,6 +45,7 @@ const registerHandlers = () => {
         ...audioMetaDataServiceHandlers,
         ...locationServiceHandlers,
         ...subjectsServiceHandlers,
+        ...thumbnailServiceHandlers,
     ];
 
     handlers.forEach(([name, handler]) => {

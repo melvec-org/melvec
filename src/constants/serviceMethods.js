@@ -205,6 +205,7 @@ const serviceMethods = {
 
     //============ OTHER SERVICES ===========
     BROWSE_VIDEO_FILE_FROM_SYSTEM: 'browseVideoFileFromSystem',
+    THUMBNAILS_STOP_BATCH_PROCESSING: 'stopThumbnailBatchProcessing',
 };
 
 module.exports = serviceMethods;

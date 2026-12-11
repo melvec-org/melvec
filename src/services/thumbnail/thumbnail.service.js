@@ -5,6 +5,7 @@ const {
     enqueuePriorityThumbnailProcessingJob,
     startThumbnailProcessingQueue,
     startPendingThumbnailProcessingQueue,
+    stopThumbnailProcessingQueue,
 } = require('./batchThumbnailProcessor');
 
 // this is a fallback service if ffmpeg does not work.
@@ -17,18 +18,27 @@ const saveThumbnailService = (eventData) => {
 };
 
 const createThumbnailService = async (args) => {
-    const enqueueResult = enqueuePriorityThumbnailProcessingJob(args);
-    startThumbnailProcessingQueue();
-    return enqueueResult;
+    const mediaDetailsList = args.mediaList;
+    if (mediaDetailsList) {
+        const enqueStatus = enqueuePriorityThumbnailProcessingJob(mediaDetailsList);
+        if (enqueStatus) {
+            startThumbnailProcessingQueue();
+        }
+    }
 };
 
 const startPendingThumbnailProcessingService = () => {
     return startPendingThumbnailProcessingQueue();
 };
 
+const stopPendingThumbnailProcessingService = () => {
+    return stopThumbnailProcessingQueue();
+};
+
 module.exports = {
     saveThumbnailService,
     createThumbnailService,
     startPendingThumbnailProcessingService,
+    stopPendingThumbnailProcessingService,
     initThumbnailService,
 };

@@ -144,6 +144,7 @@ const getPendingThumbnailCount = () => {
         SELECT COUNT(*) AS count
         FROM media_processing_status
         WHERE thumbnail_status = ?
+        AND media_type != 'audio'
     `,
         )
         .get(mediaProcessingStatus.PENDING);
@@ -167,6 +168,45 @@ const upsertMediaProcessingStatus = (mediaId, mediaType, thumbnailStatus = media
 
     const result = stmt.run(mediaId, mediaType, thumbnailStatus);
     return result.changes > 0;
+};
+
+const upsertBatchMediaProcessingStatus = (mediaItems, thumbnailStatus = mediaProcessingStatus.PENDING) => {
+    ensureDbInitialized();
+
+    if (!Array.isArray(mediaItems) || mediaItems.length === 0) {
+        return 0;
+    }
+
+    validateThumbnailStatus(thumbnailStatus);
+
+    const stmt = db.prepare(`
+        INSERT INTO media_processing_status (
+            media_id,
+            media_type,
+            thumbnail_status
+        )
+        VALUES (?, ?, ?)
+        ON CONFLICT(media_id) DO UPDATE SET
+            media_type = excluded.media_type,
+            thumbnail_status = excluded.thumbnail_status
+    `);
+
+    const upsertBatch = db.transaction((items) => {
+        let totalChanges = 0;
+
+        for (const { mediaId, mediaType } of items) {
+            validateMediaId(mediaId);
+            validateMediaType(mediaType);
+
+            const result = stmt.run(mediaId, mediaType, thumbnailStatus);
+
+            totalChanges += result.changes;
+        }
+
+        return totalChanges;
+    });
+
+    return upsertBatch(mediaItems);
 };
 
 const updateThumbnailStatus = (mediaId, thumbnailStatus) => {
@@ -210,6 +250,7 @@ module.exports = {
     getPendingThumbnailMedia,
     getPendingThumbnailCount,
     upsertMediaProcessingStatus,
+    upsertBatchMediaProcessingStatus,
     updateThumbnailStatus,
     removeMediaProcessingStatus,
 };

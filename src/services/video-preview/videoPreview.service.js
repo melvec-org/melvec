@@ -3,12 +3,13 @@ const { respondSuccess, respondError, respondFailure } = require('../service-uti
 const { startPreviewBatchGeneration, stopPreviewBatchGeneration, getBatchPreviewStatus } = require('./batchGenerateVideoPreview');
 const { clearAllPreviewStatuses, getVideoIdsWithoutPreview } = require('../video-library/videoLibraryDbService');
 const { getPreviewDir } = require('../servicePathConfig');
+const batchProcessStates = require('../../constants/batchProcessStates');
 
 const startBatchPreviewGenerationService = () => {
     try {
         const currentState = getBatchPreviewStatus();
 
-        if (currentState.status === 'processing' || currentState.status === 'stopping') {
+        if (currentState.status === batchProcessStates.PROCESSING || currentState.status === batchProcessStates.STOPPING) {
             return respondFailure('Batch video preview generation is already in progress.', currentState);
         }
 
@@ -64,4 +65,5 @@ module.exports = {
     stopBatchPreviewGenerationService,
     getPendingPreviewCountService,
     clearAllPreviewsService,
+    getBatchPreviewStatusService,
 };

@@ -334,3 +334,21 @@ input[type='checkbox'] + label {
 .formSwitchText {
     vertical-align: middle;
 }
+
+.progressbar {
+    -webkit-appearance: none;
+    width: 100%;
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+
+    &::-webkit-progress-bar {
+        background-color: #e5e7eb;
+        border-radius: 999px;
+    }
+    &::-webkit-progress-value {
+        background-color: var(--accent-bg-color);
+        border-radius: 999px;
+        transition: width 0.3s ease;
+    }
+}

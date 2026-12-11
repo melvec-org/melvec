@@ -290,11 +290,9 @@ const useCollectionDetailsAction = (currentCollection, currentVideoId = null) =>
     };
 
     const onFileCreationDateChange = (mediaId, birthtimeMs, isYearChanged) => {
-        console.log(isYearChanged);
         if (isYearChanged) {
             const currentMediaIndex = mediaList.list.findIndex((item) => item.id === mediaId);
             const updatedMediaArr = mediaList.list.filter((item) => item.id !== mediaId);
-            console.log(updatedMediaArr);
             const nextMedia = updatedMediaArr[currentMediaIndex >= updatedMediaArr.length ? updatedMediaArr.length - 1 : currentMediaIndex];
 
             if (nextMedia) {

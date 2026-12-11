@@ -2,33 +2,29 @@ const mainThreadEvents = require('../../events/mainThreadEvents');
 const { emitToUI, streamToUI } = require('../service-utils/sendToUI');
 const { createJobQueue, jobQueueStatus } = require('../service-utils/jobQueue');
 const { createThumbnailAndSave } = require('./thumbnail');
+const batchProcessStates = require('../../constants/batchProcessStates');
 const {
     mediaProcessingStatus,
     getPendingThumbnailMedia,
-    upsertMediaProcessingStatus,
     updateThumbnailStatus,
+    getPendingThumbnailCount,
+    upsertBatchMediaProcessingStatus,
 } = require('../media-processing/mediaProcessingDbService');
 
-const thumbnailProcessingStatus = Object.freeze({
-    IDLE: 'idle',
-    PROCESSING: 'processing',
-    PAUSED: 'paused',
-    STOPPING: 'stopping',
-    STOPPED: 'stopped',
-    ERROR: 'error',
-});
-
 let thumbnailProcessingState = {
-    status: thumbnailProcessingStatus.IDLE,
+    status: batchProcessStates.IDLE,
+    pausable: false,
     progress: {
+        totalItems: 0,
+        currentIndex: 0,
         currentMediaId: '',
         queueSize: 0,
         message: '',
     },
     result: {
-        completed: [],
+        completed: 0,
         failed: [],
-        cancelled: [],
+        cancelled: 0,
     },
     error: null,
 };
@@ -41,8 +37,16 @@ let isLoadingPendingThumbnailBatch = false;
 
 const getQueueSize = () => thumbnailProcessingJobQueue.getAllJobs().filter((job) => job.status === jobQueueStatus.IN_QUEUE).length;
 
+let thumbnailStreamTimeout = null;
 const streamThumbnailProcessingState = () => {
-    streamToUI(mainThreadEvents.ON_BATCH_THUMBNAIL_PROCESS, getThumbnailProcessingQueueState());
+    if (thumbnailStreamTimeout) {
+        clearTimeout(thumbnailStreamTimeout);
+    }
+    thumbnailStreamTimeout = setTimeout(() => {
+        thumbnailStreamTimeout = null;
+
+        streamToUI(mainThreadEvents.ON_BATCH_THUMBNAIL_PROCESS, thumbnailProcessingState);
+    }, 100);
 };
 
 const setThumbnailProcessingState = (status, message = '') => {
@@ -67,11 +71,11 @@ const validateThumbnailJob = ({ mediaId, mediaType, mediaPath } = {}) => {
 };
 
 const waitForThumbnailProcessingStart = async () => {
-    if (thumbnailProcessingState.status === thumbnailProcessingStatus.STOPPED) {
+    if (thumbnailProcessingState.status === batchProcessStates.STOPPED) {
         throw new Error('Thumbnail processing queue is stopped');
     }
 
-    if (thumbnailProcessingState.status !== thumbnailProcessingStatus.PAUSED) {
+    if (thumbnailProcessingState.status !== batchProcessStates.PAUSED) {
         return;
     }
 
@@ -79,22 +83,22 @@ const waitForThumbnailProcessingStart = async () => {
         resumeThumbnailProcessing = resolve;
     });
 
-    if (
-        thumbnailProcessingState.status === thumbnailProcessingStatus.STOPPING ||
-        thumbnailProcessingState.status === thumbnailProcessingStatus.STOPPED
-    ) {
+    if (thumbnailProcessingState.status === batchProcessStates.STOPPING || thumbnailProcessingState.status === batchProcessStates.STOPPED) {
         throw new Error('Thumbnail processing queue is stopped');
     }
 };
 
-const processThumbnailJob = async ({ mediaId, mediaType, mediaPath, isExternal } = {}) => {
+const processThumbnailJob = async ({ mediaId, mediaType, mediaPath, isExternal, isBatchItem = false } = {}) => {
     validateThumbnailJob({ mediaId, mediaType, mediaPath });
 
     try {
         await waitForThumbnailProcessingStart();
 
         thumbnailProcessingState.progress.currentMediaId = mediaId;
-        setThumbnailProcessingState(thumbnailProcessingStatus.PROCESSING, `Creating thumbnail for ${mediaId}`);
+        setThumbnailProcessingState(
+            batchProcessStates.PROCESSING,
+            `Processing ${thumbnailProcessingState.progress.currentIndex} of ${thumbnailProcessingState.progress.totalItems} items.`,
+        );
 
         const thumbnailPath = await createThumbnailAndSave(mediaType, mediaId, mediaPath, isExternal);
 
@@ -103,7 +107,8 @@ const processThumbnailJob = async ({ mediaId, mediaType, mediaPath, isExternal }
         }
 
         updateThumbnailStatus(mediaId, mediaProcessingStatus.DONE);
-        thumbnailProcessingState.result.completed.push(mediaId);
+        thumbnailProcessingState.result.completed++;
+        thumbnailProcessingState.progress.currentIndex++;
         streamThumbnailProcessingState();
         emitToUI(mainThreadEvents.ON_THUMBNAIL_UPDATE, { path: thumbnailPath });
 
@@ -124,6 +129,9 @@ const processThumbnailJob = async ({ mediaId, mediaType, mediaPath, isExternal }
         streamThumbnailProcessingState();
         return null;
     } finally {
+        if (isBatchItem) {
+            thumbnailProcessingState.progress.currentIndex += 1;
+        }
         thumbnailProcessingState.progress.currentMediaId = '';
         streamThumbnailProcessingState();
     }
@@ -133,8 +141,8 @@ const onThumbnailJobProgress = ({ jobId, status, error }) => {
     thumbnailProcessingState.progress.queueSize = getQueueSize();
 
     if (status === jobQueueStatus.IN_QUEUE) {
-        if (thumbnailProcessingState.status === thumbnailProcessingStatus.IDLE) {
-            setThumbnailProcessingState(thumbnailProcessingStatus.PROCESSING, 'Thumbnail processing started.');
+        if (thumbnailProcessingState.status === batchProcessStates.IDLE) {
+            setThumbnailProcessingState(batchProcessStates.PROCESSING, 'Processing started.');
         } else {
             streamThumbnailProcessingState();
         }
@@ -142,7 +150,7 @@ const onThumbnailJobProgress = ({ jobId, status, error }) => {
     }
 
     if (status === jobQueueStatus.CANCELLED) {
-        thumbnailProcessingState.result.cancelled.push(jobId);
+        thumbnailProcessingState.result.cancelled++;
         streamThumbnailProcessingState();
         return;
     }
@@ -154,14 +162,14 @@ const onThumbnailJobProgress = ({ jobId, status, error }) => {
 
     if (getQueueSize() === 0 && !thumbnailProcessingState.progress.currentMediaId) {
         if (shouldProcessPendingThumbnailBatches) {
-            setThumbnailProcessingState(thumbnailProcessingStatus.PROCESSING, 'Loading next thumbnail batch.');
+            setThumbnailProcessingState(batchProcessStates.PROCESSING, 'Loading next thumbnail batch.');
             setTimeout(() => {
                 loadNextPendingThumbnailBatch();
             }, 0);
             return;
         }
 
-        setThumbnailProcessingState(thumbnailProcessingStatus.IDLE, 'Thumbnail processing idle.');
+        setThumbnailProcessingState(batchProcessStates.IDLE, '');
     }
 };
 
@@ -187,9 +195,9 @@ const loadNextPendingThumbnailBatch = () => {
     }
 
     if (
-        thumbnailProcessingState.status === thumbnailProcessingStatus.PAUSED ||
-        thumbnailProcessingState.status === thumbnailProcessingStatus.STOPPING ||
-        thumbnailProcessingState.status === thumbnailProcessingStatus.STOPPED
+        thumbnailProcessingState.status === batchProcessStates.PAUSED ||
+        thumbnailProcessingState.status === batchProcessStates.STOPPING ||
+        thumbnailProcessingState.status === batchProcessStates.STOPPED
     ) {
         return null;
     }
@@ -198,6 +206,7 @@ const loadNextPendingThumbnailBatch = () => {
 
     try {
         const pendingThumbnailMedia = getPendingThumbnailMedia(PENDING_THUMBNAIL_BATCH_SIZE);
+
         const result = {
             enqueued: [],
             skipped: [],
@@ -206,6 +215,13 @@ const loadNextPendingThumbnailBatch = () => {
         for (const pendingMedia of pendingThumbnailMedia) {
             if (!pendingMedia.mediaPath) {
                 result.skipped.push({ mediaId: pendingMedia.mediaId, reason: 'media_path_not_found' });
+                thumbnailProcessingState.result.skipped.push({
+                    mediaId: pendingMedia.mediaId,
+                    reason: 'media_path_not_found',
+                });
+                thumbnailProcessingState.progress.currentIndex += 1;
+                updateThumbnailStatus(pendingMedia.mediaId, mediaProcessingStatus.FAILED);
+                streamThumbnailProcessingState();
                 continue;
             }
 
@@ -214,6 +230,7 @@ const loadNextPendingThumbnailBatch = () => {
                 mediaType: pendingMedia.mediaType,
                 mediaPath: pendingMedia.mediaPath,
                 isExternal: pendingMedia.isExternal,
+                isBatchItem: true,
             });
 
             result.enqueued.push(enqueueResult);
@@ -221,7 +238,7 @@ const loadNextPendingThumbnailBatch = () => {
 
         if (pendingThumbnailMedia.length === 0) {
             shouldProcessPendingThumbnailBatches = false;
-            setThumbnailProcessingState(thumbnailProcessingStatus.IDLE, 'Thumbnail processing completed.');
+            setThumbnailProcessingState(batchProcessStates.IDLE, 'Processing completed.');
         } else {
             startThumbnailProcessingQueue();
         }
@@ -241,13 +258,10 @@ const thumbnailProcessingJobQueue = createJobQueue({
     progressHandler: onThumbnailJobProgress,
 });
 
-const enqueueThumbnailProcessingJob = ({ mediaId, mediaType, mediaPath, isExternal } = {}) => {
+const enqueueThumbnailProcessingJob = ({ mediaId, mediaType, mediaPath, isExternal, isBatchItem = false } = {}) => {
     validateThumbnailJob({ mediaId, mediaType, mediaPath });
 
-    if (
-        thumbnailProcessingState.status === thumbnailProcessingStatus.STOPPING ||
-        thumbnailProcessingState.status === thumbnailProcessingStatus.STOPPED
-    ) {
+    if (thumbnailProcessingState.status === batchProcessStates.STOPPING || thumbnailProcessingState.status === batchProcessStates.STOPPED) {
         return {
             accepted: false,
             jobId: mediaId,
@@ -256,13 +270,14 @@ const enqueueThumbnailProcessingJob = ({ mediaId, mediaType, mediaPath, isExtern
         };
     }
 
-    upsertMediaProcessingStatus(mediaId, mediaType, mediaProcessingStatus.PENDING);
+    // upsertMediaProcessingStatus(mediaId, mediaType, mediaProcessingStatus.PENDING);
 
     const enqueueResult = thumbnailProcessingJobQueue.enqueue(mediaId, {
         mediaId,
         mediaType,
         mediaPath,
         isExternal,
+        isBatchItem,
     });
 
     thumbnailProcessingState.progress.queueSize = getQueueSize();
@@ -270,22 +285,30 @@ const enqueueThumbnailProcessingJob = ({ mediaId, mediaType, mediaPath, isExtern
     return enqueueResult;
 };
 
-const enqueuePriorityThumbnailProcessingJob = (thumbnailJob = {}) => {
-    return enqueueThumbnailProcessingJob(thumbnailJob);
+const enqueuePriorityThumbnailProcessingJob = (mediaListDetails = []) => {
+    upsertBatchMediaProcessingStatus(mediaListDetails);
+
+    mediaListDetails.forEach((mediaDetails) => {
+        enqueueThumbnailProcessingJob(mediaDetails);
+    });
+
+    return true;
 };
 
 const pauseThumbnailProcessingQueue = () => {
-    if (thumbnailProcessingState.status === thumbnailProcessingStatus.STOPPING) {
+    if (thumbnailProcessingState.status === batchProcessStates.STOPPING) {
         return thumbnailProcessingState;
     }
 
     shouldProcessPendingThumbnailBatches = false;
-    setThumbnailProcessingState(thumbnailProcessingStatus.PAUSED, 'Thumbnail processing paused.');
+    setThumbnailProcessingState(batchProcessStates.PAUSED, 'Thumbnail processing paused.');
     return thumbnailProcessingState;
 };
 
 const startThumbnailProcessingQueue = () => {
-    setThumbnailProcessingState(thumbnailProcessingStatus.PROCESSING, 'Thumbnail processing started.');
+    setThumbnailProcessingState(batchProcessStates.PROCESSING, 'Thumbnail processing started.');
+
+    updateTotalItems();
 
     if (typeof resumeThumbnailProcessing === 'function') {
         resumeThumbnailProcessing();
@@ -293,6 +316,13 @@ const startThumbnailProcessingQueue = () => {
     }
 
     return thumbnailProcessingState;
+};
+
+const updateTotalItems = () => {
+    if (thumbnailProcessingState.progress.totalItems === 0) {
+        thumbnailProcessingState.progress.totalItems = getPendingThumbnailCount();
+        thumbnailProcessingState.progress.currentIndex = 0;
+    }
 };
 
 /**
@@ -311,12 +341,14 @@ const startThumbnailProcessingQueue = () => {
  */
 const startPendingThumbnailProcessingQueue = () => {
     shouldProcessPendingThumbnailBatches = true;
+    updateTotalItems();
+
     return loadNextPendingThumbnailBatch();
 };
 
 const stopThumbnailProcessingQueue = async () => {
     shouldProcessPendingThumbnailBatches = false;
-    setThumbnailProcessingState(thumbnailProcessingStatus.STOPPING, 'Stopping thumbnail processing...');
+    setThumbnailProcessingState(batchProcessStates.STOPPING, 'Stopping thumbnail processing...');
 
     const jobs = thumbnailProcessingJobQueue.getAllJobs();
     const queuedJobs = jobs.filter((job) => job.status === jobQueueStatus.IN_QUEUE);
@@ -328,7 +360,7 @@ const stopThumbnailProcessingQueue = async () => {
         resumeThumbnailProcessing = null;
     }
 
-    setThumbnailProcessingState(thumbnailProcessingStatus.STOPPED, 'Thumbnail processing stopped.');
+    setThumbnailProcessingState(batchProcessStates.STOPPED, 'Thumbnail processing stopped.');
     return thumbnailProcessingState;
 };
 
@@ -350,7 +382,6 @@ const getAllThumbnailProcessingJobs = () => {
 };
 
 module.exports = {
-    thumbnailProcessingStatus,
     enqueueThumbnailProcessingJob,
     enqueuePriorityThumbnailProcessingJob,
     pauseThumbnailProcessingQueue,

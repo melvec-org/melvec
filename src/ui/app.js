@@ -226,6 +226,7 @@ const App = () => {
                         <ApplicationContent />
                         <AppFreezer />
                         <AppStatusMessage />
+
                         <BackgroundProcess />
                     </ApplicationContext>
                 </>

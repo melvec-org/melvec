@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import mediaTypes from '__constants/mediaTypes';
 import style from './TimelineMediaThumbnail.css';
 import keyCodes from '__constants/keyCodes';
+import onMissingThumbnailFound from '__utils/thumbnailCreationService';
 
 const TimelineMediaThumbnail = ({ media, onThumbnailClick }) => {
     const [isThumbnailAvailable, setIsThumbnailAvailable] = useState(true);
@@ -22,6 +23,12 @@ const TimelineMediaThumbnail = ({ media, onThumbnailClick }) => {
         openMedia();
     };
 
+    const onThumbnailError = (media) => {
+        //onMissingThumbnailFound(media.mediaId, "", false, media.mediaType);
+        // we dont have media path details handy.
+        setIsThumbnailAvailable(false);
+    };
+
     return (
         <div className={style.tmThumbnail} tabIndex={0} role="button" aria-label="Open" onClick={openMedia} onKeyDown={onKeyDown}>
             {shouldShowImage ? (
@@ -29,7 +36,7 @@ const TimelineMediaThumbnail = ({ media, onThumbnailClick }) => {
                     className={isNsfw ? style.tmThumbnailNsfwImage : undefined}
                     src={media.thumbnailURL}
                     alt=""
-                    onError={() => setIsThumbnailAvailable(false)}
+                    onError={() => onThumbnailError(media)}
                 />
             ) : media.mediaType === mediaTypes.AUDIO ? (
                 <div className={style.tmAudioThumbnail}></div>

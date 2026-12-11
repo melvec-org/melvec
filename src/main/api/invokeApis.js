@@ -18,6 +18,7 @@ const { audioLibraryApi } = require('./audioLibraryApi');
 const { audioMetaDataApi } = require('./audioMetaDataApi');
 const { locationApi } = require('./locationApi');
 const { subjectsApi } = require('./subjectsApi');
+const { thumbnailsApi } = require('./thumbnailsApi');
 
 const invokeApis = (ipcRenderer) => ({
     ...systemApi(ipcRenderer),
@@ -40,6 +41,7 @@ const invokeApis = (ipcRenderer) => ({
     ...audioMetaDataApi(ipcRenderer),
     ...locationApi(ipcRenderer),
     ...subjectsApi(ipcRenderer),
+    ...thumbnailsApi(ipcRenderer),
 });
 
 module.exports = {
